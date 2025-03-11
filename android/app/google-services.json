@@ -15,13 +15,24 @@
       },
       "oauth_client": [
         {
-          "client_id": "973694875991-qffekel8jab4rfbs4phrr9m0rnaf28i9.apps.googleusercontent.com",
+          "client_id": "973694875991-0qqifovp4um5b8vb9iicojftl0bteakm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.qribar.bar",
+            "certificate_hash": "26fd802562d4ae6177e1771db1044ec7b4ca79c4"
+          }
+        },
+        {
+          "client_id": "973694875991-u4ujp3kubavpjk2cs3897ts6ptunitve.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDnnJ6pCbJkl_LHhc0fO2Z3U_fraQU9XjU"
+          "current_key": "AIzaSyD8o9XUClFFITE120GmDSkajNpjPa9l1js"
+        },
+        {
+          "current_key": "AIzaSyBcPcMA2Eouiu-hty1tyJDvC3C5T2BFAS0"
         }
       ],
       "services": {
@@ -39,18 +50,29 @@
       "client_info": {
         "mobilesdk_app_id": "1:973694875991:android:871d15b73be9710336a612",
         "android_client_info": {
-          "package_name": "com.qribar.bar"
+          "package_name": "com.qribar.notificaciones"
         }
       },
       "oauth_client": [
         {
-          "client_id": "973694875991-qffekel8jab4rfbs4phrr9m0rnaf28i9.apps.googleusercontent.com",
+          "client_id": "973694875991-k8ua4r4qenvbjoscqp6hrjok4vsd1bfk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.qribar.notificaciones",
+            "certificate_hash": "26fd802562d4ae6177e1771db1044ec7b4ca79c4"
+          }
+        },
+        {
+          "client_id": "973694875991-u4ujp3kubavpjk2cs3897ts6ptunitve.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDnnJ6pCbJkl_LHhc0fO2Z3U_fraQU9XjU"
+          "current_key": "AIzaSyD8o9XUClFFITE120GmDSkajNpjPa9l1js"
+        },
+        {
+          "current_key": "AIzaSyBcPcMA2Eouiu-hty1tyJDvC3C5T2BFAS0"
         }
       ],
       "services": {

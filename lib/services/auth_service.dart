@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 class AuthService extends ChangeNotifier {
   final String _baseUrl = 'identitytoolkit.googleapis.com';
-  final String _firebaseToken = 'AIzaSyCavploWkxFChdd83N9G2fP2M0DXiODH-g';
+  final String _firebaseToken = const String.fromEnvironment('FIREBASE_API_KEY');
   final storage = new FlutterSecureStorage();
 
   Future<String?> login(String email, String password) async {
