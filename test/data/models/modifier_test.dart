@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qribar_cocina/data/models/modifier/modifier.dart';
+import 'package:qribar_cocina/data/dtos/modifier/modifier_dto.dart';
 
 void main() {
   group('Modifier', () {
     test('constructor por defecto debe asignar valores por defecto', () {
-      const modifier = Modifier();
+      const modifier = ModifierDto();
       expect(modifier.name, '');
       expect(modifier.increment, 0.0);
       expect(modifier.mainProduct, '');
@@ -17,7 +17,7 @@ void main() {
         'mainProduct': 'Pizza Margarita',
       };
 
-      final modifier = Modifier.fromJson(json);
+      final modifier = ModifierDto.fromJson(json);
       expect(modifier.name, 'Extra queso');
       expect(modifier.increment, 1.5);
       expect(modifier.mainProduct, 'Pizza Margarita');

@@ -1,15 +1,15 @@
-import 'package:qribar_cocina/data/models/categoria_producto.dart';
-import 'package:qribar_cocina/data/models/pedido/pedido.dart';
-import 'package:qribar_cocina/data/models/product.dart';
+import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
+import 'package:qribar_cocina/data/dtos/product_dto.dart';
+import 'package:qribar_cocina/domain/value_objects/categoria_producto.dart';
 
 String obtenerNombreProducto(
-  List<Product> productos,
+  List<ProductDto> productos,
   String idProducto,
   bool racion,
 ) {
   final producto = productos.firstWhere(
     (p) => p.id == idProducto,
-    orElse: () => Product(
+    orElse: () => ProductDto(
       id: '',
       nombreProducto: 'Producto no encontrado',
       categoriaProducto: '',
@@ -25,7 +25,7 @@ String obtenerNombreProducto(
 Future<String?> obtenerEnvioPorProducto(
   List<CategoriaProducto> categorias,
   String idProd,
-  List<Product> productos,
+  List<ProductDto> productos,
 ) async {
   final categoriaMap = {
     for (final categoria in categorias) categoria.categoria: categoria,
@@ -35,10 +35,10 @@ Future<String?> obtenerEnvioPorProducto(
   return categoria?.envio;
 }
 
-String obtenerCategoriaProducto(List<Product> productos, String idProducto) {
+String obtenerCategoriaProducto(List<ProductDto> productos, String idProducto) {
   final producto = productos.firstWhere(
     (p) => p.id == idProducto,
-    orElse: () => Product(
+    orElse: () => ProductDto(
       id: '',
       categoriaProducto: 'Categoría no encontrada',
       nombreProducto: '',
@@ -47,9 +47,9 @@ String obtenerCategoriaProducto(List<Product> productos, String idProducto) {
   return producto.categoriaProducto;
 }
 
-List<Pedido> asignarEnviosPorPedidos({
-  required List<Pedido> pedidos,
-  required List<Product> productos,
+List<PedidoDto> asignarEnviosPorPedidos({
+  required List<PedidoDto> pedidos,
+  required List<ProductDto> productos,
   required List<CategoriaProducto> categorias,
 }) {
   final categoriaMap = {for (final c in categorias) c.categoria: c};

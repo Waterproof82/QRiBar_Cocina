@@ -1,31 +1,30 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:qribar_cocina/data/models/modifier/modifier.dart';
+import 'package:qribar_cocina/domain/entities/modifier/modifier_entity.dart';
 
-part 'pedido.freezed.dart';
-part 'pedido.g.dart';
+part 'pedido_entity.freezed.dart';
 
 @freezed
-sealed class Pedido with _$Pedido {
-  const factory Pedido({
+sealed class PedidoEntity with _$PedidoEntity {
+  const factory PedidoEntity({
     required int cantidad,
-    String? categoriaProducto,
     required String fecha,
     required String hora,
-    String? titulo,
-    double? precioProducto,
     required String mesa,
     required int numPedido,
     required String idProducto,
     required String estadoLinea,
+    required String id,
+
+    String? categoriaProducto,
+    String? titulo,
+    double? precioProducto,
     String? nota,
     @Default(1) int orden,
     @Default('barra') String envio,
     DateTime? fechaHora,
-    required String id,
     @Default(false) bool enMarcha,
-    List<Modifier>? modifiers,
     bool? racion,
-  }) = _Pedido;
 
-  factory Pedido.fromJson(Map<String, dynamic> json) => _$PedidoFromJson(json);
+    List<ModifierEntity>? modifiers,
+  }) = _PedidoEntity;
 }

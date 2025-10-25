@@ -6,9 +6,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/models/categoria_producto.dart';
-import 'package:qribar_cocina/data/models/pedido/pedido.dart';
-import 'package:qribar_cocina/data/models/product.dart';
+import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
+import 'package:qribar_cocina/data/dtos/product_dto.dart';
+import 'package:qribar_cocina/domain/value_objects/categoria_producto.dart';
 import 'package:qribar_cocina/data/repositories/remote/listener_repository.dart';
 import 'package:qribar_cocina/shared/utils/event_stream_manager.dart';
 
