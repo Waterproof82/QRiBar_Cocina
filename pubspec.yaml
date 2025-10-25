@@ -60,9 +60,9 @@ dev_dependencies:
     sdk: flutter                 # Flutter's test framework
 
   # --- Code generation ---
-  build_runner: ^2.6.0           # Run code generators
-  freezed: ^3.2.0                # Code generation for immutable classes and unions
-  json_serializable: ^6.10.0      # JSON serialization generator
+  build_runner: ^2.7.1           # Run code generators
+  freezed: ^3.2.3               # Code generation for immutable classes and unions
+  json_serializable: ^6.11.1      # JSON serialization generator
 
   # --- Testing & Mocking ---
   bloc_test: ^10.0.0             # Utilities for testing BLoCs
