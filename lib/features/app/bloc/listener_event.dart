@@ -4,9 +4,10 @@ part of 'listener_bloc.dart';
 sealed class ListenerEvent with _$ListenerEvent {
   const factory ListenerEvent.startListening() = _StartListening;
 
-  const factory ListenerEvent.productos(List<ProductDto> productos) = _Productos;
+  const factory ListenerEvent.productos(List<ProductDto> productos) =
+      _Productos;
 
-  const factory ListenerEvent.pedidos(List<PedidoDto> pedidos) = _Pedidos;
+  const factory ListenerEvent.pedidos(List<PedidoEntity> pedidos) = _Pedidos;
 
   const factory ListenerEvent.categorias(List<CategoriaProducto> categorias) =
       _Categorias;

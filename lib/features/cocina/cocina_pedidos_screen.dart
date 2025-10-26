@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/cocina/widgets/modifiers_options.dart';
@@ -31,7 +31,7 @@ final class CocinaPedidosScreen extends StatelessWidget {
   }
 
   Widget _buildFromPedidos(
-    List<PedidoDto> pedidos,
+    List<PedidoEntity> pedidos,
     NavigationProvider navegacionModel,
   ) {
     if (pedidos.isEmpty) return const SizedBox.shrink();
@@ -72,7 +72,7 @@ final class CocinaPedidosScreen extends StatelessWidget {
     List<String> resultMesas,
     int contadorNumPedido,
     NavigationProvider navegacionModel,
-    List<PedidoDto> itemPedidosSelected,
+    List<PedidoEntity> itemPedidosSelected,
   ) {
     return Stack(
       children: [
@@ -223,7 +223,7 @@ class ListaProductosPedidos extends StatelessWidget {
   }) : super(key: key);
 
   final NavigationProvider navegacionModel;
-  final List<PedidoDto> itemPedidos;
+  final List<PedidoEntity> itemPedidos;
 
   @override
   Widget build(BuildContext context) {
@@ -314,7 +314,7 @@ class LineaProducto extends StatelessWidget {
     required this.itemPedidos,
   });
 
-  final List<PedidoDto> itemPedidos;
+  final List<PedidoEntity> itemPedidos;
   final int index;
   final double resultPrecio;
   static Color colorLineaSinApuntar = Colors.white;

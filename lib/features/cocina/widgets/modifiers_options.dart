@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:qribar_cocina/data/dtos/modifier/modifier_dto.dart';
 import 'package:qribar_cocina/data/dtos/product_dto.dart';
+import 'package:qribar_cocina/domain/entities/modifier/modifier_entity.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/shared/utils/product_utils.dart';
 
@@ -15,7 +15,7 @@ final class ModifiersOptions extends StatelessWidget {
   final double _ancho;
 
   /// The list of modifiers to display.
-  final List<ModifierDto> _modifiers;
+  final List<ModifierEntity> _modifiers;
 
   /// The name of the main modifier, used for filtering. Can be null.
   final String? _mainModifierName;
@@ -28,7 +28,7 @@ final class ModifiersOptions extends StatelessWidget {
   const ModifiersOptions({
     super.key,
     required double ancho,
-    required List<ModifierDto> modifiers,
+    required List<ModifierEntity> modifiers,
     String? mainModifierName,
   }) : _ancho = ancho,
        _modifiers = modifiers,
@@ -65,7 +65,7 @@ final class ModifiersOptions extends StatelessWidget {
   /// 2. OR, if `_mainModifierName` is null (no specific main modifier filter is applied).
   /// 3. OR, if the name of the product associated with `opcion.mainProduct`
   ///    matches `_mainModifierName`.
-  bool _shouldShowModifier(ModifierDto opcion, List<ProductDto> productos) {
+  bool _shouldShowModifier(ModifierEntity opcion, List<ProductDto> productos) {
     // If mainProduct is empty, it's a general modifier, always show.
     if (opcion.mainProduct.isEmpty) {
       return true;
@@ -83,7 +83,7 @@ final class ModifiersOptions extends StatelessWidget {
   /// Builds a [Container] representing a single modifier option.
   ///
   /// [opcion]: The [Modifier] object containing details for the box.
-  Widget _buildModifierBox(ModifierDto opcion) {
+  Widget _buildModifierBox(ModifierEntity opcion) {
     return Container(
       width: _ancho,
       height: 28,

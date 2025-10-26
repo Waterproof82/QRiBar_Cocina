@@ -17,7 +17,7 @@ sealed class ListenerState with _$ListenerState {
   /// State containing the main system data
   const factory ListenerState.data({
     @Default([]) List<ProductDto> productos,
-    @Default([]) List<PedidoDto> pedidos,
+    @Default([]) List<PedidoEntity> pedidos,
     @Default([]) List<CategoriaProducto> categorias,
   }) = _DataState;
 }

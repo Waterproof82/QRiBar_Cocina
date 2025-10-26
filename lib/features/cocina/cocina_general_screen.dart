@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-// Importaciones adicionales necesarias para el BlocListener de autenticación y biometría
 import 'package:qribar_cocina/app/const/globals.dart';
 import 'package:qribar_cocina/app/extensions/date_time_extension.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
-import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
@@ -59,7 +58,7 @@ final class CocinaGeneralScreen extends StatelessWidget {
           // Top bar displaying time information.
           BarraSuperiorTiempo(ancho: ancho),
 
-          BlocSelector<ListenerBloc, ListenerState, List<PedidoDto>>(
+          BlocSelector<ListenerBloc, ListenerState, List<PedidoEntity>>(
             selector: (state) => state.maybeWhen(
               data: (productos, pedidos, categorias) => pedidos,
               orElse: () => const [],
@@ -77,8 +76,8 @@ final class CocinaGeneralScreen extends StatelessWidget {
   }
 
   /// Filters the list of [Pedido]s for display in the general kitchen view.
-  Widget _buildPedidos(List<PedidoDto> pedidos, double ancho, double alto) {
-    final List<PedidoDto> pedidosFiltrados = pedidos
+  Widget _buildPedidos(List<PedidoEntity> pedidos, double ancho, double alto) {
+    final List<PedidoEntity> pedidosFiltrados = pedidos
         .where(
           (p) =>
               (p.estadoLinea != EstadoPedidoEnum.bloqueado.name) &&
@@ -97,7 +96,7 @@ final class CocinaGeneralScreen extends StatelessWidget {
 /// A final [StatelessWidget] that displays a scrollable list of order items.
 /// It sorts the orders and renders each one using [LineaProducto].
 final class ListaProductosPedidos extends StatelessWidget {
-  final List<PedidoDto> itemPedidos;
+  final List<PedidoEntity> itemPedidos;
   final double ancho;
   final double alto;
 
@@ -116,7 +115,7 @@ final class ListaProductosPedidos extends StatelessWidget {
         .pageController;
 
     // Create a mutable copy for sorting.
-    final List<PedidoDto> pedidosOrdenados = [...itemPedidos]
+    final List<PedidoEntity> pedidosOrdenados = [...itemPedidos]
       ..sort((a, b) {
         final int horaCompare = a.hora.compareTo(b.hora);
         if (horaCompare != 0) return horaCompare;
@@ -137,7 +136,7 @@ final class ListaProductosPedidos extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         itemCount: pedidosOrdenados.length,
         itemBuilder: (_, int index) {
-          final PedidoDto pedido = pedidosOrdenados[index];
+          final PedidoEntity pedido = pedidosOrdenados[index];
 
           if (pedido.estadoLinea == EstadoPedidoEnum.cocinado.name) {
             return const SizedBox.shrink();
@@ -204,7 +203,7 @@ final class _NotaBar extends StatelessWidget {
 /// and calculates dynamic colors based on time elapsed.
 final class LineaProducto extends StatefulWidget {
   /// The single order item data for this line.
-  final PedidoDto itemPedido;
+  final PedidoEntity itemPedido;
 
   /// The available width for responsive calculations.
   final double ancho;
@@ -265,7 +264,7 @@ class _LineaProductoState extends State<LineaProducto> {
     final double ancho = widget.ancho;
     final double alto = widget.alto;
 
-    final PedidoDto itemPedido = widget.itemPedido;
+    final PedidoEntity itemPedido = widget.itemPedido;
     final int listSelCant = itemPedido.cantidad;
     final String listSelName = itemPedido.titulo ?? '';
     final String estadoLinea = itemPedido.estadoLinea;

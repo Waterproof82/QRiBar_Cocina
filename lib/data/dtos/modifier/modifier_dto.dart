@@ -24,10 +24,4 @@ sealed class ModifierDto with _$ModifierDto {
     increment: entity.increment,
     mainProduct: entity.mainProduct,
   );
-
-  ModifierEntity get toEntity => ModifierEntity(
-    name: name,
-    increment: increment,
-    mainProduct: mainProduct,
-  );
 }
