@@ -8,14 +8,16 @@ import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
-import 'package:qribar_cocina/data/dtos/complemento_dto.dart';
+import 'package:qribar_cocina/data/dtos/complemento/complemento_dto.dart';
 import 'package:qribar_cocina/data/dtos/modifier/modifier_dto.dart';
 import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
-import 'package:qribar_cocina/data/dtos/product_dto.dart';
+import 'package:qribar_cocina/data/mappers/complemento_mapper.dart';
+import 'package:qribar_cocina/data/mappers/modifier_mapper.dart';
 import 'package:qribar_cocina/data/mappers/pedido_mapper.dart';
 import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
-import 'package:qribar_cocina/domain/value_objects/categoria_producto.dart';
-import 'package:qribar_cocina/domain/value_objects/sala_estado.dart';
+import 'package:qribar_cocina/domain/entities/product/product_entity.dart';
+import 'package:qribar_cocina/domain/value_objects/categoria_producto/categoria_producto.dart';
+import 'package:qribar_cocina/domain/value_objects/sala_estado/sala_estado.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/shared/utils/audio_helpers.dart';
 import 'package:qribar_cocina/shared/utils/event_stream_manager.dart';
@@ -57,7 +59,7 @@ final class ListenersRemoteDataSource
   // 🔸 Local Data
   final List<SalaEstado> salasMesa = [];
   final List<CategoriaProducto> categorias = [];
-  List<ProductDto> products = [];
+  List<ProductEntity> products = [];
   List<PedidoEntity> pedidos = [];
 
   @override
@@ -73,7 +75,7 @@ final class ListenersRemoteDataSource
       if (initialSnapshot.value != null) {
         final Map<dynamic, dynamic> rawData =
             initialSnapshot.value as Map<dynamic, dynamic>;
-        final List<ProductDto> initialProducts = [];
+        final List<ProductEntity> initialProducts = [];
         rawData.forEach((key, value) {
           if (value is Map<dynamic, dynamic>) {
             final data = Map<String, dynamic>.from(value);
@@ -372,8 +374,8 @@ final class ListenersRemoteDataSource
 
   // 🔸 Helper Methods
 
-  ProductDto _parseProduct(String key, Map<String, dynamic> data) {
-    return ProductDto(
+  ProductEntity _parseProduct(String key, Map<String, dynamic> data) {
+    return ProductEntity(
       id: key,
       alergogenos:
           (data['alergogenos'] as Map?)?.keys.cast<String>().toList() ?? [],
@@ -384,26 +386,29 @@ final class ListenersRemoteDataSource
       fotoUrl: data['foto_url'] ?? '',
       nombreProducto: data['nombre_producto'] ?? '',
       precioProducto: (data['precio_producto'] as num?)?.toDouble() ?? 0.0,
+
+      // Complementos como Entities
       complementos:
           (data['complementos'] as Map?)?.entries
               .where((e) => e.value is Map)
               .map((e) {
-                final m = Map<String, dynamic>.from(e.value as Map);
-                return ComplementoDto(
-                  id: e.key,
-                  activo: m['activo'] is bool ? m['activo'] : true,
-                  incremento: m['incremento'] is bool ? m['incremento'] : false,
+                final dto = ComplementoDto.fromJson(
+                  Map<String, dynamic>.from(e.value as Map),
                 );
+                return ComplementoMapper.fromDto(dto);
               })
               .toList() ??
           [],
+
+      // Modifiers como Entities
       modifiers:
           (data['modifiers'] as Map?)?.entries.map((e) {
-            return ModifierDto(
+            final dto = ModifierDto(
               name: e.key,
               increment: (e.value is num) ? (e.value as num).toDouble() : 0.0,
               mainProduct: key,
             );
+            return ModifierMapper.fromDto(dto);
           }).toList() ??
           [],
     );
@@ -433,6 +438,35 @@ final class ListenersRemoteDataSource
       products[index] = producto;
     }
     _eventController.add(ListenerEvent.productos(List.from(products)));
+
+    _recalculatePedidosForUpdatedProducts();
+  }
+
+  Future<void> _recalculatePedidosForUpdatedProducts() async {
+    try {
+      // Recalcular el envío de cada pedido con la lista actual de productos
+      final pedidosActualizados = await Future.wait(
+        pedidos.map((pedido) async {
+          final envio = await obtenerEnvioPorProducto(
+            categorias,
+            pedido.idProducto,
+            products,
+          );
+          return pedido.copyWith(envio: envio ?? 'Barra');
+        }),
+      );
+
+      // Emitimos los nuevos pedidos a través del stream
+      _eventController.add(
+        ListenerEvent.pedidos(List.unmodifiable(pedidosActualizados)),
+      );
+
+      log(
+        '🔁 Pedidos recalculados tras actualización de productos (${pedidosActualizados.length})',
+      );
+    } catch (e, st) {
+      log('❌ Error al recalcular pedidos: $e\n$st');
+    }
   }
 
   void _handleProductoRemoved(DatabaseEvent event) {
@@ -476,11 +510,9 @@ final class ListenersRemoteDataSource
 
     final int index = categorias.indexWhere((c) => c.id == key);
 
-    if (index == -1) {
-      if (!isChanged) {
-        categorias.add(newCategory);
-      }
-    } else if (isChanged) {
+    if (index == -1 && !isChanged) {
+      categorias.add(newCategory);
+    } else if (index != -1 && isChanged) {
       categorias[index] = newCategory;
     }
 

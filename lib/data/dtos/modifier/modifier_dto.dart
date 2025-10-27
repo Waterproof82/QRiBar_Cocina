@@ -1,7 +1,4 @@
-// lib/data/dtos/modifier/modifier_dto.dart
-
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:qribar_cocina/domain/entities/modifier/modifier_entity.dart';
 
 part 'modifier_dto.freezed.dart';
 part 'modifier_dto.g.dart';
@@ -18,10 +15,4 @@ sealed class ModifierDto with _$ModifierDto {
 
   factory ModifierDto.fromJson(Map<String, dynamic> json) =>
       _$ModifierDtoFromJson(json);
-
-  factory ModifierDto.fromEntity(ModifierEntity entity) => ModifierDto(
-    name: entity.name,
-    increment: entity.increment,
-    mainProduct: entity.mainProduct,
-  );
 }

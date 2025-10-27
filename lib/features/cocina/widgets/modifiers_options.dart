@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:qribar_cocina/data/dtos/product_dto.dart';
 import 'package:qribar_cocina/domain/entities/modifier/modifier_entity.dart';
+import 'package:qribar_cocina/domain/entities/product/product_entity.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/shared/utils/product_utils.dart';
 
@@ -36,7 +36,7 @@ final class ModifiersOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<ListenerBloc, ListenerState, List<ProductDto>>(
+    return BlocSelector<ListenerBloc, ListenerState, List<ProductEntity>>(
       selector: (state) => state.maybeWhen(
         // Extract the list of products from the 'data' state.
         // If not in 'data' state, return an empty list to avoid errors.
@@ -65,7 +65,10 @@ final class ModifiersOptions extends StatelessWidget {
   /// 2. OR, if `_mainModifierName` is null (no specific main modifier filter is applied).
   /// 3. OR, if the name of the product associated with `opcion.mainProduct`
   ///    matches `_mainModifierName`.
-  bool _shouldShowModifier(ModifierEntity opcion, List<ProductDto> productos) {
+  bool _shouldShowModifier(
+    ModifierEntity opcion,
+    List<ProductEntity> productos,
+  ) {
     // If mainProduct is empty, it's a general modifier, always show.
     if (opcion.mainProduct.isEmpty) {
       return true;

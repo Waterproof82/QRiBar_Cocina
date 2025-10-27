@@ -1,15 +1,16 @@
 import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
-import 'package:qribar_cocina/data/dtos/product_dto.dart';
-import 'package:qribar_cocina/domain/value_objects/categoria_producto.dart';
+import 'package:qribar_cocina/data/dtos/product/product_dto.dart';
+import 'package:qribar_cocina/domain/entities/product/product_entity.dart';
+import 'package:qribar_cocina/domain/value_objects/categoria_producto/categoria_producto.dart';
 
 String obtenerNombreProducto(
-  List<ProductDto> productos,
+  List<ProductEntity> productos,
   String idProducto,
   bool racion,
 ) {
   final producto = productos.firstWhere(
     (p) => p.id == idProducto,
-    orElse: () => ProductDto(
+    orElse: () => const ProductEntity(
       id: '',
       nombreProducto: 'Producto no encontrado',
       categoriaProducto: '',
@@ -25,7 +26,7 @@ String obtenerNombreProducto(
 Future<String?> obtenerEnvioPorProducto(
   List<CategoriaProducto> categorias,
   String idProd,
-  List<ProductDto> productos,
+  List<ProductEntity> productos,
 ) async {
   final categoriaMap = {
     for (final categoria in categorias) categoria.categoria: categoria,
@@ -35,10 +36,13 @@ Future<String?> obtenerEnvioPorProducto(
   return categoria?.envio;
 }
 
-String obtenerCategoriaProducto(List<ProductDto> productos, String idProducto) {
+String obtenerCategoriaProducto(
+  List<ProductEntity> productos,
+  String idProducto,
+) {
   final producto = productos.firstWhere(
     (p) => p.id == idProducto,
-    orElse: () => ProductDto(
+    orElse: () => const ProductEntity(
       id: '',
       categoriaProducto: 'Categoría no encontrada',
       nombreProducto: '',
