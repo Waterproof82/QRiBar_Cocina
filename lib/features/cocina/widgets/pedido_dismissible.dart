@@ -6,7 +6,7 @@ import 'package:qribar_cocina/app/enums/estado_pedido_enum.dart';
 import 'package:qribar_cocina/app/enums/selection_type_enum.dart';
 import 'package:qribar_cocina/app/extensions/app_route_extension.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
-import 'package:qribar_cocina/data/models/pedido/pedido.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 
@@ -16,7 +16,7 @@ import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 /// It displays order details and provides navigation functionality.
 final class PedidoDismissible extends StatelessWidget {
   /// The order item data.
-  final Pedido itemPedido;
+  final PedidoEntity itemPedido;
 
   /// The quantity of the selected item in the order.
   final int listSelCant;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qribar_cocina/data/models/pedido/pedido.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
 
 void main() {
   group('Pedido', () {

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:qribar_cocina/app/config/di.dart';
 import 'package:qribar_cocina/app/const/app_colors.dart';
 import 'package:qribar_cocina/app/localization/app_language_enum.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_state.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
 
 /// A final [StatelessWidget] that provides a language selection dropdown.
 /// It allows users to change the application's locale and persists the selection.
@@ -22,9 +23,9 @@ final class LanguageDropdown extends StatelessWidget {
     return BlocBuilder<LanguageCubit, LanguageState>(
       builder: (context, state) {
         // Access the localization data source without listening,
-        // as it's used only in the onChanged callback.
-        final LocalizationLocalDataSourceContract localization = context
-            .read<LocalizationLocalDataSourceContract>();
+        // as it's used only in the onChanged callbaca.
+        final LocalizationLocalDataSourceContract localization =
+            getIt<LocalizationLocalDataSourceContract>();
 
         return Padding(
           padding: const EdgeInsets.all(8.0),
