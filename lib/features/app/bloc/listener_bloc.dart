@@ -6,10 +6,11 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/dtos/product_dto.dart';
-import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
-import 'package:qribar_cocina/domain/value_objects/categoria_producto.dart';
 import 'package:qribar_cocina/data/repositories/remote/listener_repository.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
+import 'package:qribar_cocina/domain/entities/product/product_entity.dart';
+import 'package:qribar_cocina/domain/use_cases/filter_pedidos_for_cocina_use_case.dart';
+import 'package:qribar_cocina/domain/value_objects/categoria_producto/categoria_producto.dart';
 import 'package:qribar_cocina/shared/utils/event_stream_manager.dart';
 
 part 'listener_bloc.freezed.dart';
@@ -25,10 +26,12 @@ part 'listener_state.dart';
 abstract class ListenerBloc extends Bloc<ListenerEvent, ListenerState> {
   final ListenerRepository _repository;
   final EventStreamManager _eventStream;
+  final FilterPedidosForCocinaUseCase _filterPedidosUseCase;
 
   ListenerBloc({required ListenerRepository repository})
     : _repository = repository,
       _eventStream = EventStreamManager(repository),
+      _filterPedidosUseCase = FilterPedidosForCocinaUseCaseImpl(),
       super(const ListenerState.initial()) {
     on<_StartListening>(_onStartListening);
     on<_Productos>(_onProductos);
@@ -97,9 +100,20 @@ abstract class ListenerBloc extends Bloc<ListenerEvent, ListenerState> {
 
   void _onPedidos(_Pedidos event, Emitter<ListenerState> emit) {
     try {
+      // 🚨 1. Ejecutar el Caso de Uso: obtener solo los pedidos relevantes para la cocina
+      final List<PedidoEntity> pedidosFiltrados = _filterPedidosUseCase.execute(
+        event.pedidos,
+      );
+
       state.maybeMap(
-        data: (dataState) => emit(dataState.copyWith(pedidos: event.pedidos)),
-        orElse: () => log('Pedidos recibido en estado no Data, ignorando.'),
+        data: (dataState) {
+          emit(
+            dataState.copyWith(pedidos: List.unmodifiable(pedidosFiltrados)),
+          );
+        },
+        orElse: () {
+          log('Pedidos recibido en estado no Data, ignorando.');
+        },
       );
     } catch (e) {
       final repoError = RepositoryError.fromDataSourceError(
@@ -111,11 +125,17 @@ abstract class ListenerBloc extends Bloc<ListenerEvent, ListenerState> {
 
   void _onCategorias(_Categorias event, Emitter<ListenerState> emit) {
     try {
-      state.maybeMap(
-        data: (dataState) =>
-            emit(dataState.copyWith(categorias: event.categorias)),
-        orElse: () => log('Categorias recibido en estado no Data, ignorando.'),
-      );
+      final currentState = state;
+      if (currentState is _DataState) {
+        emit(
+          currentState.copyWith(
+            categorias: List.unmodifiable(event.categorias),
+          ),
+        );
+      } else {
+        // Si no hay estado data, creamos uno nuevo
+        log('Categorias recibido en estado no Data, ignorando.');
+      }
     } catch (e) {
       final repoError = RepositoryError.fromDataSourceError(
         NetworkError.fromException(e),
@@ -134,7 +154,9 @@ abstract class ListenerBloc extends Bloc<ListenerEvent, ListenerState> {
         idPedido: event.idPedido,
         nuevoEstado: event.nuevoEstado,
       );
-      result.whenOrNull(
+
+      result.when(
+        success: (_) {},
         failure: (error) => emit(ListenerState.error(error: error)),
       );
     } catch (e) {

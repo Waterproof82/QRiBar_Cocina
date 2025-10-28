@@ -28,15 +28,16 @@ final class CocinaGeneralScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double ancho = context.width;
-    final double alto = context.height;
-
     return MultiBlocListener(
       listeners: [
         BlocListener<AuthBloc, AuthState>(
           listener: (_, state) {
+            // debugPrint('👀 AuthBloc emitió nuevo estado: $state');
+
             state.maybeWhen(
               biometricSetupRequired: (email, password) {
+                // debugPrint('🚨 Ejecutando biometricSetupRequired listener');
+
                 context.read<BiometricAuthBloc>().add(
                   PromptForSetup(email: email, password: password),
                 );
@@ -53,37 +54,49 @@ final class CocinaGeneralScreen extends StatelessWidget {
           },
         ),
       ],
-      child: Stack(
-        children: [
-          // Top bar displaying time information.
-          BarraSuperiorTiempo(ancho: ancho),
 
-          BlocSelector<ListenerBloc, ListenerState, List<PedidoEntity>>(
-            selector: (state) => state.maybeWhen(
-              data: (productos, pedidos, categorias) => pedidos,
-              orElse: () => const [],
-            ),
-            builder: (context, pedidos) {
-              if (pedidos.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return _buildPedidos(pedidos, ancho, alto);
-            },
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double ancho = constraints.maxWidth;
+          final double alto = constraints.maxHeight;
+
+          return Stack(
+            children: [
+              // La barra superior ahora recibe las dimensiones reactivas
+              BarraSuperiorTiempo(ancho: ancho),
+
+              BlocConsumer<ListenerBloc, ListenerState>(
+                listener: (context, state) {
+                  // ... (listener de logging)
+                },
+                builder: (context, state) {
+                  return state.maybeWhen(
+                    // 'pedidos' ahora contiene los pedidos ya filtrados para la cocina.
+                    data: (productos, pedidos, categorias) {
+                      // ✅ Invocamos la versión limpia de _buildPedidos
+                      return _buildPedidos(pedidos, ancho, alto);
+                    },
+                    orElse: () => const SizedBox.shrink(),
+                  );
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// Filters the list of [Pedido]s for display in the general kitchen view.
-  Widget _buildPedidos(List<PedidoEntity> pedidos, double ancho, double alto) {
-    final List<PedidoEntity> pedidosFiltrados = pedidos
-        .where(
-          (p) =>
-              (p.estadoLinea != EstadoPedidoEnum.bloqueado.name) &&
-              p.envio == 'cocina',
-        )
-        .toList(growable: false);
+  /// Construye el widget de pedidos.
+  ///
+  /// ✅ Cumple SRP: Solo se encarga de componer la UI, no de manipular datos.
+  Widget _buildPedidos(
+    List<PedidoEntity> pedidosFiltrados,
+    double ancho,
+    double alto,
+  ) {
+    // ❌ ELIMINADO: La lógica de filtrado de negocio (pedidos.where(...))
+    // La lista 'pedidosFiltrados' es la entrada y no se modifica.
 
     return ListaProductosPedidos(
       itemPedidos: pedidosFiltrados,
