@@ -6,8 +6,10 @@ import 'package:qribar_cocina/app/enums/estado_pedido_enum.dart';
 import 'package:qribar_cocina/app/enums/selection_type_enum.dart';
 import 'package:qribar_cocina/app/extensions/app_route_extension.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
-import 'package:qribar_cocina/domain/entities/pedido/pedido_entity.dart';
-import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
+import 'package:qribar_cocina/domain/entities/linea_pedido/linea_pedido.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido.dart'; // Entidad Pedido
+import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart'; // Contrato del BLoC
+import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 
 /// A final [StatelessWidget] that represents a dismissible order item in a list.
@@ -15,46 +17,25 @@ import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 /// This widget allows users to dismiss an order to change its status (e.g., "cocinado").
 /// It displays order details and provides navigation functionality.
 final class PedidoDismissible extends StatelessWidget {
-  /// The order item data.
-  final PedidoEntity itemPedido;
+  /// El Agregado Raiz completo (para obtener metadata: mesa, numPedido, id).
+  final Pedido itemPedido;
 
-  /// The quantity of the selected item in the order.
-  final int listSelCant;
+  /// La Entidad de la linea que este widget representa.
+  final LineaPedido itemLinea;
 
-  /// The name of the selected item in the order.
-  final String listSelName;
-
-  /// The order number.
-  final int pedidoNum;
-
-  /// The table variable associated with the order.
-  final String mesaVar;
-
-  /// Indicates if the order is currently "in progress".
+  /// Indica si la orden esta actualmente "en progreso" (Propiedad del Agregado Raiz).
   final bool enMarcha;
 
-  /// The available width for the widget.
+  // Propiedades de UI/Estilo
   final double ancho;
-
-  /// The available height for the widget.
   final double alto;
-
-  /// The background color of the order line.
   final Color colorLineaCocina;
-
-  /// The color indicating if the order is "in progress".
   final Color marchando;
 
-  /// Creates a constant instance of [PedidoDismissible].
-  ///
-  /// All parameters are required to build the order item display.
   const PedidoDismissible({
     super.key,
     required this.itemPedido,
-    required this.listSelCant,
-    required this.listSelName,
-    required this.pedidoNum,
-    required this.mesaVar,
+    required this.itemLinea,
     required this.enMarcha,
     required this.ancho,
     required this.alto,
@@ -64,14 +45,11 @@ final class PedidoDismissible extends StatelessWidget {
 
   /// Toggles the category selection in [NavigationProvider] and navigates
   /// to the appropriate screen ([AppRouteEnum.cocinaPedidos] or [AppRouteEnum.cocinaGeneral]).
-  ///
-  /// [context]: The current build context.
-  /// [nav]: The [NavigationProvider] instance.
   void _toggleCategoria(BuildContext context, NavigationProvider nav) {
     final isGeneral =
         nav.categoriaSelected == SelectionTypeEnum.generalScreen.name;
 
-    // Update navigation provider state
+    // Update navigation provider state, usando campos del Agregado Raiz.
     nav
       ..mesaActual = itemPedido.mesa
       ..idPedidoSelected = itemPedido.numPedido
@@ -82,43 +60,45 @@ final class PedidoDismissible extends StatelessWidget {
     // Navigate to the corresponding route
     context.goTo(
       isGeneral ? AppRouteEnum.cocinaPedidos : AppRouteEnum.cocinaGeneral,
-      extra: isGeneral
-          ? itemPedido.numPedido
-          : null, // Pass order number as extra if going to pedidos screen
+      extra: isGeneral ? itemPedido.numPedido : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Access NavegacionProvider without listening for changes within build,
-    // as changes are handled by _toggleCategoria.
     final nav = Provider.of<NavigationProvider>(context, listen: false);
     final l10n = AppLocalizations.of(context);
 
+    // Extraccion de datos de las Entidades de Dominio para UI
+    final listSelCant = itemLinea.cantidad;
+    final listSelName = itemLinea.nombreProducto;
+    final pedidoNum = itemPedido.numPedido;
+    final mesaVar = itemPedido.mesa;
+
     return Dismissible(
-      // Use ValueKey for better performance in lists, assuming itemPedido.id is unique and stable.
-      key: ValueKey(itemPedido.id),
-      // Confirms if the dismiss action should proceed.
+      // CRÍTICO: Usamos el ID de la LÍNEA, ya que es el elemento que se "elimina" visualmente.
+      key: ValueKey(itemLinea.id),
+
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          // Swipe from left to right (e.g., cancel/block)
-          return false; // Do not dismiss for this direction (or implement cancel logic)
+          return false;
         }
         if (direction == DismissDirection.endToStart) {
-          // Swipe from right to left (e.g., mark as cooked/served)
+          // Swipe from right to left (mark as cooked/served)
+          // CRÍTICO: El comando de actualizacion usa el ID de la LÍNEA y metadata del PEDIDO.
           context.read<ListenerBloc>().add(
             ListenerEvent.updateEstadoPedido(
-              mesa: itemPedido.mesa,
-              idPedido: itemPedido.id,
-              nuevoEstado: EstadoPedidoEnum.cocinado.name, // Mark as cooked
+              // mesa: itemPedido.mesa,
+              idPedido:
+                  itemLinea.id, // ID de la Línea que se va a mutar en la BD
+              nuevoEstado: EstadoPedidoEnum.cocinado.name, idMesa: mesaVar,
             ),
           );
           return true; // Allow dismiss
         }
         return false; // Default: do not dismiss
       },
-      // onDismissed is called after the dismiss animation completes.
-      // The actual state update is handled in confirmDismiss.
+
       onDismissed: (_) {},
       // Background for swipe from left to right (e.g., cancel)
       background: Container(
@@ -169,7 +149,7 @@ final class PedidoDismissible extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           boxShadow: const [BoxShadow(blurRadius: 5, spreadRadius: -5)],
         ),
-        height: alto * 0.05, // Responsive height
+        height: alto * 0.05,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -180,7 +160,7 @@ final class PedidoDismissible extends StatelessWidget {
                 bottomLeft: Radius.circular(5),
               ),
               child: Container(
-                width: ancho > 450 ? 65 : 45, // Responsive width
+                width: ancho > 450 ? 65 : 45,
                 height: double.infinity,
                 color: Colors.red[200],
                 child: Center(

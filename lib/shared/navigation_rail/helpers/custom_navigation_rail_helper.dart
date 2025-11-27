@@ -165,7 +165,7 @@ void _handleNavigationDestination(
 
     nav.categoriaSelected = SelectionTypeEnum.none.name;
 
-    onBackPressed(context).then((didExit) {
+    showExitAppDialog(context).then((didExit) {
       if (didExit == true) {
         updateState(-1, null, null);
       } else {

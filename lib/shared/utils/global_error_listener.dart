@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qribar_cocina/app/extensions/repository_error_extension.dart';
+import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
-import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
@@ -13,7 +13,7 @@ import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/shared/utils/custom_snack_bar.dart';
 
 /// A final [StatefulWidget] that acts as a global error listener for any BLoC.
-/// 
+///
 /// It dynamically listens to all defined BLoCs and shows a [CustomSnackBar]
 /// if their state contains a `RepositoryError` under the field `error`.
 final class GlobalErrorListener extends StatefulWidget {
@@ -63,17 +63,19 @@ final class _GlobalErrorListenerState extends State<GlobalErrorListener> {
           // Only forward states that actually contain a RepositoryError
           .where((state) => _extractError(state) != null)
           .listen((state) {
-        final error = _extractError(state);
-        if (error != null) {
-          _showError(context, error);
-        }
-      });
+            final error = _extractError(state);
+            if (error != null) {
+              _showError(context, error);
+            }
+          });
 
       _subscriptions.add(sub);
     } catch (error, stackTrace) {
       // Log unexpected errors in debug mode
       assert(() {
-        debugPrint('[GlobalErrorListener] Error subscribing to ${bloc.runtimeType}: $error');
+        debugPrint(
+          '[GlobalErrorListener] Error subscribing to ${bloc.runtimeType}: $error',
+        );
         debugPrint('$stackTrace');
         return true;
       }());

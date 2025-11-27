@@ -7,13 +7,19 @@ import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
 // --- Contratos y DataSources ---
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
-import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart'; // Contrato de las preferencias
-import 'package:qribar_cocina/data/data_sources/remote/listener_remote_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart';
+import 'package:qribar_cocina/data/data_sources/remote/listener_remote_data_source_impl.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
-// --- Repositorios y Casos de Uso (Dominio) ---
-import 'package:qribar_cocina/data/repositories/remote/listener_repository.dart';
+// ⭐ IMPORTACIÓN NECESARIA: Contrato del Mapper
+import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
 import 'package:qribar_cocina/data/repositories/remote/listener_repository_impl.dart';
+import 'package:qribar_cocina/domain/ports/event_source_port.dart';
+import 'package:qribar_cocina/domain/ports/pedido_command_port.dart';
 import 'package:qribar_cocina/domain/use_cases/filter_pedidos_for_cocina_use_case.dart';
+import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.dart';
+import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case_impl.dart';
+import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case.dart';
+import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case_impl.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc_impl.dart';
 // --- Presentación (Blocs/Cubits) y Providers de UI ---
@@ -22,6 +28,8 @@ import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 // --- Dependencias Inter-Módulos (Solo Contratos) ---
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
+import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit_impl.dart';
+import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_use_case_impl.dart';
 import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_usecase.dart';
 
 /// Función que registra las dependencias del Módulo Core (general de la aplicación).
@@ -32,7 +40,8 @@ void registerCoreModule(GetIt getIt) {
 
   /// Listener Remoto (Firebase)
   getIt.registerLazySingleton<ListenersRemoteDataSourceContract>(
-    () => ListenersRemoteDataSource(
+    // ⭐ CORRECCIÓN: Instanciamos la clase de implementación CONCRETA
+    () => ListenersRemoteDataSourceImpl(
       database: getIt<FirebaseDatabase>(), // Inyección de Framework
     ),
   );
@@ -40,30 +49,38 @@ void registerCoreModule(GetIt getIt) {
   /// Localization Local
   getIt.registerLazySingleton<LocalizationLocalDataSourceContract>(
     () => LocalizationLocalDataSource(
-      // Inyección de Contrato de preferencia registrado en registerLowLevelFrameworks
       preferences: getIt<PreferencesLocalDataSourceContract>(),
     ),
   );
 
   // =========================================================================
-  // 2. REPOSITORIES (Dominio)
+  // 1.5. MAPPERS
   // =========================================================================
 
-  /// Listener Repository
-  getIt.registerLazySingleton<ListenerRepository>(
-    () => ListenerRepositoryImpl(
-      database: getIt<FirebaseDatabase>(),
-      dataSource: getIt<ListenersRemoteDataSourceContract>(),
-    ),
+  /// Domain Event Mapper
+  getIt.registerLazySingleton<DomainEventMapper>(() => DomainEventMapperImpl());
+
+  // =========================================================================
+  // 2. REPOSITORIES (Dominio - Agregación de Puertos)
+  // =========================================================================
+
+  // ⭐ CORRECCIÓN 2: El Repositorio debe ser accesible a través de los Puertos SEGEGRADOS
+  final listenerRepositoryImpl = ListenerRepositoryImpl(
+    database: getIt<FirebaseDatabase>(),
+    dataSource: getIt<ListenersRemoteDataSourceContract>(),
+    eventMapper: getIt<DomainEventMapper>(),
   );
+
+  // Registramos la implementación bajo sus dos contratos
+  getIt.registerLazySingleton<EventSourcePort>(() => listenerRepositoryImpl);
+  getIt.registerLazySingleton<PedidoCommandPort>(() => listenerRepositoryImpl);
 
   // =========================================================================
   // 3. USE CASES (Dominio / Casos de Uso)
   // =========================================================================
 
-  /// Caso de Uso de Onboarding
   getIt.registerLazySingleton(
-    () => FirstTimeUseCase(
+    () => FirstTimeUseCaseImpl(
       preferences: getIt<PreferencesLocalDataSourceContract>(),
     ),
   );
@@ -72,32 +89,41 @@ void registerCoreModule(GetIt getIt) {
     () => FilterPedidosForCocinaUseCaseImpl(),
   );
 
+  getIt.registerLazySingleton<UpdatePedidoEstadoUseCase>(
+    () =>
+        UpdatePedidoEstadoUseCaseImpl(commandPort: getIt<PedidoCommandPort>()),
+  );
+
+  getIt.registerLazySingleton<UpdateEnMarchaPedidoUseCase>(
+    () => UpdateEnMarchaPedidoUseCaseImpl(
+      commandPort: getIt<PedidoCommandPort>(),
+    ),
+  );
   // =========================================================================
-  // 4. PRESENTATION (BLOCS/CUBITS) y UI Providers
+  // 4. PRESENTATION (BLOCS/CUBITS) and UI Providers
   // =========================================================================
 
-  /// Navigation Provider (ChangeNotifier)
   getIt.registerFactory(() => NavigationProvider());
 
-  /// Onboarding Cubit
   getIt.registerFactory<OnboardingCubit>(
-    () => OnboardingCubit(firstTimeUseCase: getIt<FirstTimeUseCase>()),
+    () => OnboardingCubitImpl(firstTimeUseCase: getIt<FirstTimeUseCase>()),
   );
 
-  /// Listener Bloc
   getIt.registerLazySingleton<ListenerBloc>(
-    () => ListenerBlocImpl(repository: getIt<ListenerRepository>()),
+    () => ListenerBlocImpl(
+      eventSource: getIt<EventSourcePort>(),
+      filterPedidosUseCase: getIt<FilterPedidosForCocinaUseCase>(),
+      updateEstadoUseCase: getIt<UpdatePedidoEstadoUseCase>(),
+      updateEnMarchaUseCase: getIt<UpdateEnMarchaPedidoUseCase>(),
+    ),
   );
 
-  /// Language Cubit
   getIt.registerFactory<LanguageCubit>(
     () => LanguageCubitImpl(getIt<LocalizationLocalDataSourceContract>()),
   );
 
-  /// Auth Bloc (Depende de otros Blocs y Use Cases de otros módulos)
   getIt.registerFactory<AuthBloc>(
     () => AuthBloc(
-      // Dependencias resueltas a través de getIt, asegurando la consistencia
       listenerBloc: getIt<ListenerBloc>(),
       authenticateBiometricUseCase: getIt<AuthenticateBiometricUseCase>(),
       onboardingCubit: getIt<OnboardingCubit>(),
