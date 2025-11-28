@@ -13,9 +13,9 @@ sealed class LineaPedido with _$LineaPedido {
     required double precioUnitario,
     required String estado,
     @Default(false) bool enMarcha,
+    @Default(false) bool esRacion,
     required List<Modifier> modifiers,
     String? nota,
-
     @Default('barra') String envio,
   }) = _LineaPedido;
 }

@@ -13,21 +13,27 @@ sealed class Pedido with _$Pedido {
     required int numPedido,
     required String mesa,
     required DateTime fechaHora,
-    required String envio,
     required List<LineaPedido> lineas,
   }) = _Pedido;
 
+  /// ✅ Getter calculado: 'cocina' si alguna línea es para cocina, sino 'barra'.
+  String get envio =>
+      lineas.any((l) => l.envio == 'cocina') ? 'cocina' : 'barra';
+
   /// ✅ Getter calculado: true si AL MENOS una línea está en marcha.
-  /// Es un indicador visual para mostrar que el pedido está siendo preparado.
   bool get enMarcha => lineas.any((linea) => linea.enMarcha);
 
-  /// Getter: true si TODAS las líneas están en marcha
+  /// Getter: solo las líneas que son para cocina.
+  List<LineaPedido> get lineasCocina =>
+      lineas.where((l) => l.envio == 'cocina').toList();
+
+  /// Getter: true si TODAS las líneas están en marcha.
   bool get todasEnMarcha =>
       lineas.isNotEmpty && lineas.every((linea) => linea.enMarcha);
 
-  /// Getter: cantidad total de líneas
+  /// Getter: cantidad total de líneas.
   int get totalLineas => lineas.length;
 
-  /// Getter: cantidad de líneas en marcha
+  /// Getter: cantidad de líneas en marcha.
   int get lineasEnMarcha => lineas.where((l) => l.enMarcha).length;
 }

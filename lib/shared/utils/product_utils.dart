@@ -29,12 +29,13 @@ String obtenerNombreProducto(
   // no está en el modelo Product corregido, fallará.
   if (producto.id.isEmpty) return producto.nombre;
 
-  // Dejo la lógica tal cual, forzando el uso de campos que deben ser obsoletos.
-  // SI FALLA, es porque 'nombreRacionMedia' NO está en la Entidad Product pura.
+  // Lógica de ración:
+  // racion = true  → Ración COMPLETA → Mostrar nombre normal
+  // racion = false → MEDIA ración   → Mostrar nombreRacionMedia
   return racion
       ? producto
-            .nombre // Usamos 'nombre' en lugar de 'nombreProducto'
-      : '${producto.nombre} (${producto.nombreRacionMedia ?? 'Media Ración'})';
+            .nombre // Ración completa → nombre normal
+      : '${producto.nombre} (${producto.nombreRacionMedia ?? 'Media Ración'})'; // Media → con sufijo
 }
 
 // // ⭐ Función utiliza la Entidad de Dominio Product

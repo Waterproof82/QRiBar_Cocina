@@ -156,10 +156,22 @@ final class DomainEventMapperImpl implements DomainEventMapper {
             // C. Calcular Envío
             final String envioCalculado = category?.envio ?? 'barra';
 
-            final String nombreReal =
-                (dto.titulo != null && dto.titulo!.isNotEmpty)
-                ? dto.titulo!
-                : (product?.nombre ?? '?');
+            // D. Calcular Nombre (considerando ración)
+            // esRacion = true → Ración COMPLETA → nombre normal
+            // esRacion = false → MEDIA ración → nombreRacionMedia
+            final bool esRacion =
+                dto.racion ?? true; // Default true = ración completa
+            String nombreReal;
+            if (dto.titulo != null && dto.titulo!.isNotEmpty) {
+              nombreReal = dto.titulo!;
+            } else if (product != null) {
+              nombreReal = esRacion
+                  ? product
+                        .nombre // Ración completa → nombre normal
+                  : '${product.nombre} (${product.nombreRacionMedia ?? 'Media Ración'})'; // Media → con sufijo
+            } else {
+              nombreReal = '?';
+            }
 
             final double precioReal =
                 (dto.precioProducto != null && dto.precioProducto! > 0)
@@ -177,20 +189,15 @@ final class DomainEventMapperImpl implements DomainEventMapper {
               modifiers: dto.modifiers?.map((m) => m.toDomain()).toList() ?? [],
               envio: envioCalculado,
               enMarcha: dto.enMarcha,
+              esRacion: esRacion,
             );
           }).toList();
-
-          final bool contieneCocina = lineas.any(
-            (l) => l.envio.trim().toLowerCase() == 'cocina',
-          );
-          final String envioAgregado = contieneCocina ? 'cocina' : 'barra';
 
           return Pedido(
             id: entry.key,
             numPedido: metadata.numPedido,
             mesa: metadata.mesa,
             fechaHora: metadata.extractFechaHora(),
-            envio: envioAgregado,
             lineas: lineas,
           );
         })
