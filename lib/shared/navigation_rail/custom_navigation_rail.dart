@@ -10,11 +10,11 @@ import 'package:qribar_cocina/app/enums/svg_enum.dart';
 import 'package:qribar_cocina/app/extensions/app_route_extension.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
+import 'package:qribar_cocina/features/authentication/presentation/widgets/exit_app_dialog.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_event.dart';
 import 'package:qribar_cocina/shared/utils/custom_snack_bar.dart';
 import 'package:qribar_cocina/shared/utils/svg_loader.dart';
-import 'package:qribar_cocina/shared/utils/ui_helpers.dart';
 
 part 'helpers/custom_navigation_rail_helper.dart';
 part 'helpers/custom_navigation_rail_leading_helper.dart';

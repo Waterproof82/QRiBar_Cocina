@@ -95,10 +95,10 @@ final class AppRouter {
           name: AppRouteEnum.cocinaPedidos.name,
           path: AppRouteEnum.cocinaPedidos.path,
           pageBuilder: (BuildContext context, GoRouterState state) {
-            final int? extra = state.extra as int?;
+            // final int? extra = state.extra as int?;
             return CustomTransitionPage<void>(
               key: state.pageKey,
-              child: CocinaPedidosScreen(extra: extra),
+              child: const CocinaPedidosScreen(),
               transitionsBuilder:
                   (
                     BuildContext context,

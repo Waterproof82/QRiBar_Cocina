@@ -3,6 +3,7 @@ import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
+import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_state.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
@@ -77,6 +78,24 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
             NetworkError.fromException(err),
           );
           emit(AuthState.error(error: repoErr));
+        }
+      },
+      logoutRequested: (_) async {
+        try {
+          // 1. Detener listeners activos (el AuthBloc orquesta)
+          _listenerBloc.add(const ListenerEvent.stopListening());
+
+          // 2. Notificar al OnboardingCubit para resetear su estado
+          await _onboardingCubit.resetOnLogout();
+
+          // 3. Limpiar estado de biometría si es necesario (Opcional)
+          // await _authenticateBiometricUseCase.clearCredentials();
+
+          // 4. Emitir estado final
+          emit(const AuthState.unauthenticated());
+        } catch (e) {
+          // Incluso si falla la limpieza, debemos salir
+          emit(const AuthState.unauthenticated());
         }
       },
     );

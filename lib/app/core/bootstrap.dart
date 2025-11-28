@@ -16,7 +16,7 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onChange(BlocBase<dynamic> bloc, Change<dynamic> change) {
     super.onChange(bloc, change);
-    log('onChange(${bloc.runtimeType}, $change)');
+    // log('onChange(${bloc.runtimeType}, $change)');
   }
 
   @override
@@ -52,7 +52,6 @@ Future<Result<void>> bootstrap(FutureOr<Widget> Function() builder) async {
     // B. Registro de Dependencias: Inicializa SharedPreferences y registra
     // todos los Repositorios, UseCases y Blocs en getIt.
     await registerDependencies();
-
 
     runApp(await builder());
 

@@ -10,8 +10,12 @@ sealed class AuthEvent with _$AuthEvent {
   }) = _LoginSucceeded;
 
   const factory AuthEvent.sessionRestored() = _SessionRestored;
+
   const factory AuthEvent.onboardingCompleted({
     required String email,
     required String password,
-  }) = _OnboardingCompleted; 
+  }) = _OnboardingCompleted;
+
+  // ⭐ NUEVO EVENTO: Necesario para disparar la lógica de salida
+  const factory AuthEvent.logoutRequested() = _LogoutRequested;
 }

@@ -1,28 +1,29 @@
-part of 'listener_bloc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/domain/events/domain_events.dart';
+
+part 'listener_event.freezed.dart';
 
 @freezed
 sealed class ListenerEvent with _$ListenerEvent {
   const factory ListenerEvent.startListening() = _StartListening;
 
-  const factory ListenerEvent.productos(List<ProductEntity> productos) =
-      _Productos;
-
-  const factory ListenerEvent.pedidos(List<PedidoEntity> pedidos) = _Pedidos;
-
-  const factory ListenerEvent.categorias(List<CategoriaProducto> categorias) =
-      _Categorias;
+  const factory ListenerEvent.domainEventReceived(DomainEvent domainEvent) =
+      _DomainEventReceived;
 
   const factory ListenerEvent.updateEstadoPedido({
-    required String mesa,
     required String idPedido,
     required String nuevoEstado,
+    required String idMesa,
   }) = _UpdateEstadoPedido;
 
   const factory ListenerEvent.updateEnMarchaPedido({
-    required String mesa,
     required String idPedido,
     required bool enMarcha,
+    required String idMesa,
   }) = _UpdateEnMarchaPedido;
 
   const factory ListenerEvent.streamError(RepositoryError error) = _StreamError;
+
+  const factory ListenerEvent.stopListening() = _StopListening;
 }
