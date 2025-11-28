@@ -5,7 +5,6 @@ import 'package:qribar_cocina/domain/entities/product/product.dart';
 import 'package:qribar_cocina/domain/value_objects/modifier/modifier.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_state.dart';
-import 'package:qribar_cocina/shared/utils/product_utils.dart';
 
 /// A final [StatelessWidget] that displays a list of product modifiers.
 ///
@@ -66,6 +65,8 @@ final class ModifiersOptions extends StatelessWidget {
   /// 2. OR, if `_mainModifierName` is null (no specific main modifier filter is applied).
   /// 3. OR, if the name of the product associated with `opcion.mainProduct`
   ///    matches `_mainModifierName`.
+  ///
+  /// Usa [Product.buscarEnLista] y [Product.nombreFormateado] (SRP + DIP).
   bool _shouldShowModifier(Modifier opcion, List<Product> productos) {
     // If mainProduct is empty, it's a general modifier, always show.
     if (opcion.mainProductId.isEmpty) {
@@ -75,9 +76,13 @@ final class ModifiersOptions extends StatelessWidget {
     if (_mainModifierName == null) {
       return true;
     }
-    // Otherwise, check if the main product name matches the provided mainModifierName.
-    // The third parameter 'true' in obtenerNombreProducto likely refers to 'isRacion'.
-    return obtenerNombreProducto(productos, opcion.mainProductId, true) ==
+    // Buscar producto usando método estático de la entidad (DIP).
+    final producto = Product.buscarEnLista(productos, opcion.mainProductId);
+    if (producto == null) {
+      return false;
+    }
+    // Comparar nombre formateado (lógica encapsulada en la entidad - SRP).
+    return producto.nombreFormateado(esRacionCompleta: true) ==
         _mainModifierName;
   }
 

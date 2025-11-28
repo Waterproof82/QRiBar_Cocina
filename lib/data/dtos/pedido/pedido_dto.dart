@@ -11,11 +11,11 @@ sealed class PedidoDto with _$PedidoDto {
 
   const factory PedidoDto({
     // =========================================================================
-    // IDENTIFICADORES
+    // IDENTIFICADORES (Firebase: camelCase)
     // =========================================================================
     @JsonKey(name: 'id') required String id,
     @JsonKey(name: 'idProducto') required String idProducto,
-    @JsonKey(name: 'num_pedido') required int numPedido,
+    @JsonKey(name: 'numPedido') required int numPedido,
 
     // =========================================================================
     // DATOS DEL PEDIDO
@@ -34,7 +34,7 @@ sealed class PedidoDto with _$PedidoDto {
     @JsonKey(name: 'hora') required String hora,
 
     // =========================================================================
-    // ESTADO Y CONTROL
+    // ESTADO Y CONTROL (Firebase: snake_case)
     // =========================================================================
     @JsonKey(name: 'estado_linea') required String estadoLinea,
     @JsonKey(name: 'en_marcha') @Default(false) bool enMarcha,
