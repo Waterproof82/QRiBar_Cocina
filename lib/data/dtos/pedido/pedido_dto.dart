@@ -10,32 +10,48 @@ sealed class PedidoDto with _$PedidoDto {
   const PedidoDto._();
 
   const factory PedidoDto({
-    required int cantidad,
-    String? categoriaProducto,
-    required String fecha,
-    required String hora,
-    String? titulo,
-    double? precioProducto,
-    required String mesa,
-    required int numPedido,
-    required String idProducto,
+    // =========================================================================
+    // IDENTIFICADORES
+    // =========================================================================
+    @JsonKey(name: 'id') required String id,
+    @JsonKey(name: 'idProducto') required String idProducto,
+    @JsonKey(name: 'num_pedido') required int numPedido,
+
+    // =========================================================================
+    // DATOS DEL PEDIDO
+    // =========================================================================
+    @JsonKey(name: 'mesa') required String mesa,
+    @JsonKey(name: 'cantidad') required int cantidad,
+    @JsonKey(name: 'precio_producto') double? precioProducto,
+    @JsonKey(name: 'titulo') String? titulo,
+    @JsonKey(name: 'nota') String? nota,
+    @JsonKey(name: 'racion') bool? racion,
+
+    // =========================================================================
+    // FECHA Y HORA
+    // =========================================================================
+    @JsonKey(name: 'fecha') required String fecha,
+    @JsonKey(name: 'hora') required String hora,
+
+    // =========================================================================
+    // ESTADO Y CONTROL
+    // =========================================================================
     @JsonKey(name: 'estado_linea') required String estadoLinea,
-    String? nota,
-    @Default(1) int orden,
-    @Default('barra') String envio,
-    DateTime? fechaHora,
-    required String id,
     @JsonKey(name: 'en_marcha') @Default(false) bool enMarcha,
-    List<ModifierDto>? modifiers,
-    bool? racion,
+    @JsonKey(name: 'envio') @Default('barra') String envio,
+    @JsonKey(name: 'orden') @Default(1) int orden,
+
+    // =========================================================================
+    // RELACIONES
+    // =========================================================================
+    @JsonKey(name: 'categoria_producto') String? categoriaProducto,
+    @JsonKey(name: 'modifiers') List<ModifierDto>? modifiers,
   }) = _PedidoDto;
 
   factory PedidoDto.fromJson(Map<String, dynamic> json) =>
       _$PedidoDtoFromJson(json);
 
   DateTime extractFechaHora() {
-    if (fechaHora != null) return fechaHora!;
-
     try {
       // 1. Normalización de formato fecha (DD-MM-YYYY -> YYYY-MM-DD)
       String fechaIso = fecha;

@@ -9,10 +9,10 @@ sealed class ComplementoDto with _$ComplementoDto {
   const ComplementoDto._();
 
   const factory ComplementoDto({
-    bool? activo,
-    bool? incremento,
-    String? id,
-    String? nombre,
+    @JsonKey(name: 'id') String? id,
+    @JsonKey(name: 'nombre') String? nombre,
+    @JsonKey(name: 'activo') bool? activo,
+    @JsonKey(name: 'incremento') bool? incremento,
   }) = _ComplementoDto;
 
   factory ComplementoDto.fromJson(Map<String, dynamic> json) =>

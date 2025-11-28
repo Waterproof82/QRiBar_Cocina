@@ -22,8 +22,10 @@ sealed class Product with _$Product {
     required int orden,
     String? fotoUrl,
 
+    // Campos de ración
     String? nombreRacion,
     String? nombreRacionMedia,
+
     // **COLECCIONES DE OBJETOS DE VALOR (VOs)**
     // Los VOs son inmutables y definen el valor dentro del Product (Agregado Raíz).
     required List<Alergeno> alergenos,

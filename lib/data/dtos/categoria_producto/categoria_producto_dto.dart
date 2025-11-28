@@ -9,14 +9,13 @@ sealed class CategoriaProductoDto with _$CategoriaProductoDto {
   const CategoriaProductoDto._();
 
   const factory CategoriaProductoDto({
-    required String id,
+    // Identificador
+    @JsonKey(name: 'id') required String id,
+
+    // Datos
     @JsonKey(name: 'categoria') required String categoria,
-
-    // ⭐ VITAL: Lee esto de Firebase. Si en Firebase es null, usa 'barra'.
-    @Default('barra') String envio,
-
-    @Default(1) int orden,
-    // ... otros campos
+    @JsonKey(name: 'envio') @Default('barra') String envio,
+    @JsonKey(name: 'orden') @Default(1) int orden,
   }) = _CategoriaProductoDto;
 
   factory CategoriaProductoDto.fromJson(Map<String, dynamic> json) =>

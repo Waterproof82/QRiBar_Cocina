@@ -13,27 +13,38 @@ sealed class ProductDto with _$ProductDto {
   const ProductDto._();
 
   const factory ProductDto({
-    String? id,
+    // =========================================================================
+    // IDENTIFICADORES
+    // =========================================================================
+    @JsonKey(name: 'id') String? id,
     @JsonKey(name: 'categoria_producto') String? categoriaProducto,
-
-    // 🛡️ BLINDAJE: dynamic para IDs
-    @JsonKey(name: 'categoria_id') dynamic categoriaIdRaw,
-
-    @JsonKey(name: 'coste_producto') double? costeProducto,
+    @JsonKey(name: 'categoria_id')
+    dynamic categoriaIdRaw, // Blindaje: acepta int o String
+    // =========================================================================
+    // DATOS DEL PRODUCTO
+    // =========================================================================
+    @JsonKey(name: 'nombre_producto') String? nombreProducto,
     @JsonKey(name: 'descripcion_producto') String? descripcionProducto,
     @JsonKey(name: 'foto_url') String? fotoUrl,
-    @JsonKey(name: 'nombre_producto') String? nombreProducto,
 
-    // 🛡️ BLINDAJE: num? acepta int y double
-    @JsonKey(name: 'precio_producto') num? precioProducto,
-    @JsonKey(name: 'orden') num? orden,
+    // =========================================================================
+    // PRECIOS Y DISPONIBILIDAD
+    // =========================================================================
+    @JsonKey(name: 'precio_producto')
+    num? precioProducto, // Blindaje: acepta int o double
+    @JsonKey(name: 'coste_producto') double? costeProducto,
     @JsonKey(name: 'disponible') bool? disponible,
+    @JsonKey(name: 'orden') num? orden,
 
+    // =========================================================================
+    // RACIONES
+    // =========================================================================
     @JsonKey(name: 'nombre_racion') String? nombreRacion,
     @JsonKey(name: 'nombre_racion_media') String? nombreRacionMedia,
 
-    // 🚨 BLINDAJE TOTAL: Usamos dynamic para aceptar Listas ([]) o Mapas ({})
-    // Firebase decide arbitrariamente qué enviar, así que aceptamos ambos.
+    // =========================================================================
+    // COLECCIONES (Blindaje: dynamic acepta Map o List de Firebase)
+    // =========================================================================
     @JsonKey(name: 'alergogenos') dynamic alergogenos,
     @JsonKey(name: 'complementos') dynamic complementos,
     @JsonKey(name: 'modifiers') dynamic modifiers,

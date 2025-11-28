@@ -9,10 +9,9 @@ sealed class ModifierDto with _$ModifierDto {
   const ModifierDto._();
 
   const factory ModifierDto({
-    required String name,
-    required double increment,
-    // mainProduct puede venir null o no venir en algunos contextos, lo hacemos nullable
-    String? mainProduct,
+    @JsonKey(name: 'name') required String name,
+    @JsonKey(name: 'increment') required double increment,
+    @JsonKey(name: 'mainProduct') String? mainProduct,
   }) = _ModifierDto;
 
   factory ModifierDto.fromJson(Map<String, dynamic> json) =>
