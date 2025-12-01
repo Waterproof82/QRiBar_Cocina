@@ -7,23 +7,6 @@ import 'package:qribar_cocina/data/data_sources/remote/contracts/contracts.dart'
 
 export 'contracts/contracts.dart';
 
-/// 🎯 Contrato completo del DataSource remoto.
-///
-/// Combina todas las interfaces segregadas (ISP).
-/// La implementación concreta implementa esta interfaz.
-/// Los consumidores pueden depender solo de las interfaces que necesiten:
-///
-/// ```dart
-/// // Solo lectura estática:
-/// class ProductCache {
-///   ProductCache({required StaticDataStreamsContract dataSource});
-/// }
-///
-/// // Solo comandos:
-/// class OrderService {
-///   OrderService({required OrderCommandsContract dataSource});
-/// }
-/// ```
 abstract interface class ListenersRemoteDataSourceContract
     implements
         StaticDataStreamsContract,

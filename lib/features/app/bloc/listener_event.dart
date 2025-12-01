@@ -6,24 +6,24 @@ part 'listener_event.freezed.dart';
 
 @freezed
 sealed class ListenerEvent with _$ListenerEvent {
-  const factory ListenerEvent.startListening() = _StartListening;
+  const factory ListenerEvent.startListening() = StartListening;
 
   const factory ListenerEvent.domainEventReceived(DomainEvent domainEvent) =
-      _DomainEventReceived;
+      DomainEventReceived;
 
   const factory ListenerEvent.updateEstadoPedido({
     required String idPedido,
     required String nuevoEstado,
     required String idMesa,
-  }) = _UpdateEstadoPedido;
+  }) = UpdateEstadoPedido;
 
   const factory ListenerEvent.updateEnMarchaPedido({
     required String idPedido,
     required bool enMarcha,
     required String idMesa,
-  }) = _UpdateEnMarchaPedido;
+  }) = UpdateEnMarchaPedido;
 
-  const factory ListenerEvent.streamError(RepositoryError error) = _StreamError;
+  const factory ListenerEvent.streamError(RepositoryError error) = StreamError;
 
-  const factory ListenerEvent.stopListening() = _StopListening;
+  const factory ListenerEvent.stopListening() = StopListening;
 }

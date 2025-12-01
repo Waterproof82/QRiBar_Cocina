@@ -1,46 +1,64 @@
 // features/app/bloc/listener_bloc_impl.dart
+//
+// 🛡️ PRINCIPIOS APLICADOS:
+// - SRP: Cada handler tiene una única responsabilidad
+// - DIP: Depende de abstracciones (UseCases, EventStreamManagerPort, DomainEventDispatcherPort)
+// - ISP: Interfaces segregadas (DomainDataHandler<T>, Ports)
+// - Clean Architecture: Separación clara de capas y dependencias hacia adentro
 
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-// Domain
-import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
-import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
-import 'package:qribar_cocina/domain/entities/product/product.dart';
 import 'package:qribar_cocina/domain/events/domain_events.dart';
-import 'package:qribar_cocina/domain/ports/event_source_port.dart';
-import 'package:qribar_cocina/domain/use_cases/filter_pedidos_for_cocina_use_case.dart';
+// Use Cases (DIP - depende de abstracciones)
 import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.dart';
 import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case.dart';
 // Bloc Contract
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_state.dart';
+// Ports (DIP - interfaces para los servicios)
+import 'package:qribar_cocina/features/app/bloc/ports/domain_event_dispatcher_port.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
 
+/// 🛡️ Implementación del ListenerBloc siguiendo SOLID y Clean Architecture.
+///
+/// **Responsabilidades (SRP):**
+/// - Orquestar el flujo de eventos entre la UI y el dominio.
+/// - Delegar el procesamiento de datos a los handlers especializados.
+/// - Delegar la gestión de streams al [EventStreamManagerPort].
+/// - Delegar el dispatch de eventos al [DomainEventDispatcherPort].
+///
+/// **Dependencias (DIP):**
+/// - Depende de abstracciones (UseCases, Ports) no de implementaciones concretas.
+/// - Los handlers son inyectados a través del [DomainEventDispatcherPort].
 final class ListenerBlocImpl extends ListenerBloc {
-  final EventSourcePort _eventSource;
-  final FilterPedidosForCocinaUseCase _filterPedidosUseCase;
+  // Puertos (DIP: depende de abstracciones)
+  final EventStreamManagerPort _streamManager;
+  final DomainEventDispatcherPort _eventDispatcher;
+
+  // Use Cases (DIP: abstracciones de dominio)
   final UpdatePedidoEstadoUseCase _updateEstadoUseCase;
   final UpdateEnMarchaPedidoUseCase _updateEnMarchaUseCase;
 
-  StreamSubscription<DomainEvent>? _domainSubscription;
-
   ListenerBlocImpl({
-    required EventSourcePort eventSource,
-    required FilterPedidosForCocinaUseCase filterPedidosUseCase,
+    required EventStreamManagerPort streamManager,
+    required DomainEventDispatcherPort eventDispatcher,
     required UpdatePedidoEstadoUseCase updateEstadoUseCase,
     required UpdateEnMarchaPedidoUseCase updateEnMarchaUseCase,
-  }) : _eventSource = eventSource,
-       _filterPedidosUseCase = filterPedidosUseCase,
+  }) : _streamManager = streamManager,
+       _eventDispatcher = eventDispatcher,
        _updateEstadoUseCase = updateEstadoUseCase,
        _updateEnMarchaUseCase = updateEnMarchaUseCase,
        super(const ListenerState.initial()) {
     on<ListenerEvent>(_onEvent);
   }
+
+  // ===========================================================================
+  // EVENT HANDLER PRINCIPAL
+  // ===========================================================================
 
   Future<void> _onEvent(
     ListenerEvent event,
@@ -57,152 +75,66 @@ final class ListenerBlocImpl extends ListenerBloc {
     );
   }
 
+  // ===========================================================================
+  // HANDLERS DE STREAM (Delegados a EventStreamManager)
+  // ===========================================================================
+
   Future<void> _handleStartListening(Emitter<ListenerState> emit) async {
     emit(const ListenerState.loading());
 
-    final result = await _eventSource.initializeListeners();
-
-    result.when(
-      success: (_) {
-        _domainSubscription?.cancel();
-        _domainSubscription = _eventSource.domainEventsStream.listen(
-          (event) => add(ListenerEvent.domainEventReceived(event)),
-          onError: (Object error) {
-            // Conversión segura de errores
-            final repoError = RepositoryError.fromDataSourceError(
-              NetworkError.fromException(error),
-            );
-            add(ListenerEvent.streamError(repoError));
-          },
-        );
-
-        // Inicializamos con listas vacías si aún no tenemos datos
-        emit(const ListenerState.data());
-      },
-      failure: (error) => emit(ListenerState.error(error: error)),
+    final result = await _streamManager.startListening(
+      onEvent: (event) => add(ListenerEvent.domainEventReceived(event)),
+      onError: (error) => add(ListenerEvent.streamError(error)),
     );
+
+    switch (result) {
+      case Success():
+        emit(const ListenerState.data());
+      case Failure(:final error):
+        emit(ListenerState.error(error: error));
+    }
   }
+
+  Future<void> _handleStopListening(Emitter<ListenerState> emit) async {
+    await _streamManager.stopListening();
+    emit(const ListenerState.initial());
+  }
+
+  // ===========================================================================
+  // HANDLERS DE DOMAIN EVENTS (Delegados a DomainEventDispatcher)
+  // ===========================================================================
 
   void _handleDomainEventReceived(
     DomainEvent event,
     Emitter<ListenerState> emit,
   ) {
-    switch (event) {
-      case final ProductosRecibidos e:
-        _handleProductos(e.productos, emit);
-      case final CategoriasRecibidas e:
-        _handleCategorias(e.categorias, emit);
-      case final PedidosActualizados e:
-        _handlePedidos(e.pedidos, emit);
+    final newState = _eventDispatcher.dispatch(event, state);
+    if (newState != null) {
+      emit(newState);
     }
-  }
-
-  void _handleProductos(
-    List<Product> incomingProducts,
-    Emitter<ListenerState> emit,
-  ) {
-    if (state is! DataListenerState) return;
-    final currentState = state as DataListenerState;
-
-    // 1. Convertir lista actual a Mapa para búsqueda O(1)
-    final Map<String, Product> productMap = {
-      for (final p in currentState.productos) p.id: p,
-    };
-
-    // 2. Upsert (Actualizar o Insertar) con la lista entrante COMPLETA
-    for (final p in incomingProducts) {
-      productMap[p.id] = p;
-    }
-
-    emit(
-      currentState.copyWith(productos: List.unmodifiable(productMap.values)),
-    );
-
-    log('📦 [Bloc] Productos actualizados. Total: ${productMap.length}');
-  }
-
-  void _handleCategorias(
-    List<CategoriaProducto> incomingCategories,
-    Emitter<ListenerState> emit,
-  ) {
-    if (state is! DataListenerState) return;
-    final currentState = state as DataListenerState;
-
-    // Las categorías suelen ser maestros estáticos, reemplazo total suele ser seguro,
-    // pero usamos Merge por consistencia.
-    final Map<String, CategoriaProducto> catMap = {
-      for (final c in currentState.categorias) c.id: c,
-    };
-
-    for (final c in incomingCategories) {
-      catMap[c.id] = c;
-    }
-
-    emit(currentState.copyWith(categorias: List.unmodifiable(catMap.values)));
-  }
-
-  void _handlePedidos(
-    List<Pedido> incomingPedidos,
-    Emitter<ListenerState> emit,
-  ) {
-    if (state is! DataListenerState) return;
-    final currentState = state as DataListenerState;
-
-    // 1. Filtrar primero (UseCase)
-    // Si el pedido fue borrado, NO vendrá en incomingPedidos, por lo que
-    // tampoco estará en pedidosFiltrados.
-    final pedidosFiltrados = _filterPedidosUseCase.execute(incomingPedidos);
-
-    // ❌ LÓGICA ANTIGUA (MERGE / ACUMULACIÓN)
-    /*
-    final Map<String, Pedido> pedidoMap = {
-      for (final p in currentState.pedidos) p.id: p
-    };
-    for (final p in pedidosFiltrados) {
-      pedidoMap[p.id] = p;
-    }
-    emit(currentState.copyWith(
-      pedidos: List.unmodifiable(pedidoMap.values),
-    ));
-    */
-
-    // ✅ LÓGICA NUEVA (REEMPLAZO / SINGLE SOURCE OF TRUTH)
-    // Asumimos que el Mapper y el Repo nos envían la lista TOTAL de pedidos activos.
-    // Al asignar directamente, los que no estén en la lista desaparecen.
-    emit(currentState.copyWith(pedidos: List.unmodifiable(pedidosFiltrados)));
-
-    // log('👨‍🍳 [Bloc] Pedidos en cocina actualizados: ${pedidosFiltrados.length}');
   }
 
   // ===========================================================================
-  // HANDLERS DE COMANDOS
+  // HANDLERS DE COMANDOS (Delegados a UseCases)
   // ===========================================================================
 
   Future<void> _handleUpdateEstadoPedido(
-    dynamic event, // Aquí Freezed ya nos dio el objeto específico en el map()
+    UpdateEstadoPedido event,
     Emitter<ListenerState> emit,
   ) async {
-    // Nota: Al usar event.map arriba, 'event' aquí ya es el tipo correcto (_UpdateEstadoPedido)
-    // Pero como lo pasaste como 'e', accedemos a sus propiedades.
-
     final result = await _updateEstadoUseCase.execute(
       idPedido: event.idPedido,
       idMesa: event.idMesa,
       nuevoEstadoRaw: event.nuevoEstado,
     );
 
-    result.when(
-      success: (_) {
-        // UI Optimista: Podrías actualizar el estado localmente aquí inmediatamente
-        // para que la UI se sienta instantánea, pero esperaremos al evento de Firebase
-        // para mantener la Single Source of Truth.
-      },
-      failure: (error) => emit(ListenerState.error(error: error)),
-    );
+    if (result case Failure(:final error)) {
+      emit(ListenerState.error(error: error));
+    }
   }
 
   Future<void> _handleUpdateEnMarchaPedido(
-    dynamic event,
+    UpdateEnMarchaPedido event,
     Emitter<ListenerState> emit,
   ) async {
     final result = await _updateEnMarchaUseCase.execute(
@@ -211,28 +143,27 @@ final class ListenerBlocImpl extends ListenerBloc {
       enMarcha: event.enMarcha,
     );
 
-    result.whenOrNull(
-      failure: (error) => emit(ListenerState.error(error: error)),
-    );
+    if (result case Failure(:final error)) {
+      emit(ListenerState.error(error: error));
+    }
   }
 
+  // ===========================================================================
+  // ERROR HANDLING
+  // ===========================================================================
+
   void _handleStreamError(RepositoryError error, Emitter<ListenerState> emit) {
-    log('❌ [Bloc] Stream Error: $error');
+    log('❌ [ListenerBloc] Stream Error: $error');
     emit(ListenerState.error(error: error));
   }
 
-  Future<void> _handleStopListening(Emitter<ListenerState> emit) async {
-    log('🛑 [Bloc] Deteniendo listeners...');
-    await _domainSubscription?.cancel();
-    _domainSubscription = null;
-    await _eventSource.dispose();
-    emit(const ListenerState.initial());
-  }
+  // ===========================================================================
+  // LIFECYCLE
+  // ===========================================================================
 
   @override
   Future<void> close() async {
-    await _domainSubscription?.cancel();
-    await _eventSource.dispose();
+    await _streamManager.dispose();
     return super.close();
   }
 }

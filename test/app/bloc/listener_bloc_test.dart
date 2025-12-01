@@ -1,91 +1,178 @@
-import 'dart:async';
-
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
-import 'package:qribar_cocina/data/repositories/remote/listener_repository.dart';
+import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
+import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
+import 'package:qribar_cocina/domain/entities/product/product.dart';
+import 'package:qribar_cocina/domain/events/domain_events.dart';
+import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.dart';
+import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case.dart';
+import 'package:qribar_cocina/features/app/bloc/handlers/domain_event_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc_impl.dart';
-import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_contract.dart';
+import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
+import 'package:qribar_cocina/features/app/bloc/listener_state.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/domain_event_dispatcher_port.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
 
-// Mocks
-class MockListenerRepositoryImpl extends Mock implements ListenerRepository {}
+// =============================================================================
+// MOCKS (ISP: Cada mock implementa solo una interfaz abstracta)
+// =============================================================================
 
-class MockDataSource extends Mock
-    implements ListenersRemoteDataSourceContract {}
+class MockEventStreamManagerPort extends Mock
+    implements EventStreamManagerPort {}
 
-class MockAuthRemoteDataSourceContract extends Mock
-    implements AuthRemoteDataSourceContract {}
+class MockDomainEventDispatcherPort extends Mock
+    implements DomainEventDispatcherPort {}
+
+class MockUpdatePedidoEstadoUseCase extends Mock
+    implements UpdatePedidoEstadoUseCase {}
+
+class MockUpdateEnMarchaPedidoUseCase extends Mock
+    implements UpdateEnMarchaPedidoUseCase {}
+
+class MockProductosHandler extends Mock implements DomainDataHandler<Product> {}
+
+class MockCategoriasHandler extends Mock
+    implements DomainDataHandler<CategoriaProducto> {}
+
+class MockPedidosHandler extends Mock implements DomainDataHandler<Pedido> {}
+
+// Fallback values para mocktail
+class FakeDomainEvent extends Fake implements DomainEvent {}
 
 void main() {
-  late MockListenerRepositoryImpl mockRepository;
-  late MockDataSource mockDataSource;
+  setUpAll(() {
+    registerFallbackValue(FakeDomainEvent());
+    registerFallbackValue(const ListenerState.initial());
+  });
+
+  late MockEventStreamManagerPort mockStreamManager;
+  late MockDomainEventDispatcherPort mockEventDispatcher;
+  late MockUpdatePedidoEstadoUseCase mockUpdateEstadoUseCase;
+  late MockUpdateEnMarchaPedidoUseCase mockUpdateEnMarchaUseCase;
   late ListenerBloc bloc;
-  late StreamController<ListenerEvent> streamController;
 
   setUp(() {
-    mockRepository = MockListenerRepositoryImpl();
-    mockDataSource = MockDataSource();
-    streamController = StreamController<ListenerEvent>.broadcast();
+    mockStreamManager = MockEventStreamManagerPort();
+    mockEventDispatcher = MockDomainEventDispatcherPort();
+    mockUpdateEstadoUseCase = MockUpdatePedidoEstadoUseCase();
+    mockUpdateEnMarchaUseCase = MockUpdateEnMarchaPedidoUseCase();
 
-    // Stub del stream de eventos dentro del dataSource
+    // Stub por defecto: éxito
     when(
-      () => mockDataSource.eventsStream,
-    ).thenAnswer((_) => streamController.stream);
-
-    // Stub métodos async del repositorio para devolver éxito
-    when(
-      () => mockRepository.initializeListeners(),
+      () => mockStreamManager.startListening(
+        onEvent: any(named: 'onEvent'),
+        onError: any(named: 'onError'),
+      ),
     ).thenAnswer((_) async => const Result.success(null));
 
+    when(() => mockStreamManager.stopListening()).thenAnswer((_) async {});
+    when(() => mockStreamManager.dispose()).thenAnswer((_) async {});
+
     when(
-      () => mockRepository.updateEstadoPedido(
-        mesa: any(named: 'mesa'),
+      () => mockUpdateEstadoUseCase.execute(
         idPedido: any(named: 'idPedido'),
-        nuevoEstado: any(named: 'nuevoEstado'),
+        idMesa: any(named: 'idMesa'),
+        nuevoEstadoRaw: any(named: 'nuevoEstadoRaw'),
       ),
     ).thenAnswer((_) async => const Result.success(null));
 
     when(
-      () => mockRepository.updateEnMarchaPedido(
-        mesa: any(named: 'mesa'),
+      () => mockUpdateEnMarchaUseCase.execute(
         idPedido: any(named: 'idPedido'),
+        idMesa: any(named: 'idMesa'),
         enMarcha: any(named: 'enMarcha'),
       ),
     ).thenAnswer((_) async => const Result.success(null));
 
-    bloc = ListenerBlocImpl(repository: mockRepository);
+    bloc = ListenerBlocImpl(
+      streamManager: mockStreamManager,
+      eventDispatcher: mockEventDispatcher,
+      updateEstadoUseCase: mockUpdateEstadoUseCase,
+      updateEnMarchaUseCase: mockUpdateEnMarchaUseCase,
+    );
   });
 
   tearDown(() async {
     await bloc.close();
-    await streamController.close();
   });
+
+  // ===========================================================================
+  // TESTS BÁSICOS
+  // ===========================================================================
 
   test('Estado inicial es ListenerState.initial', () {
     expect(bloc.state, equals(const ListenerState.initial()));
   });
 
+  // ===========================================================================
+  // TESTS DE START/STOP LISTENING
+  // ===========================================================================
+
   blocTest<ListenerBloc, ListenerState>(
-    'emite ListenerState.loading y luego ListenerState.success cuando se inicia startListening y repo responde con éxito',
+    'emite [loading, data] cuando startListening es exitoso',
     build: () => bloc,
+    act: (bloc) => bloc.add(const ListenerEvent.startListening()),
+    expect: () => [const ListenerState.loading(), const ListenerState.data()],
+    verify: (_) {
+      verify(
+        () => mockStreamManager.startListening(
+          onEvent: any(named: 'onEvent'),
+          onError: any(named: 'onError'),
+        ),
+      ).called(1);
+    },
+  );
+
+  blocTest<ListenerBloc, ListenerState>(
+    'emite [loading, error] cuando startListening falla',
+    build: () {
+      when(
+        () => mockStreamManager.startListening(
+          onEvent: any(named: 'onEvent'),
+          onError: any(named: 'onError'),
+        ),
+      ).thenAnswer(
+        (_) async => const Result.failure(error: RepositoryError.badRequest()),
+      );
+      return bloc;
+    },
     act: (bloc) => bloc.add(const ListenerEvent.startListening()),
     expect: () => [
       const ListenerState.loading(),
-      const ListenerState.success(),
+      isA<ListenerState>().having(
+        (s) => s.maybeMap(error: (state) => state.error, orElse: () => null),
+        'error',
+        isNotNull,
+      ),
     ],
   );
 
   blocTest<ListenerBloc, ListenerState>(
-    'invoca updateEstadoPedido y no emite nuevo estado si es éxito',
+    'emite [initial] cuando stopListening es invocado',
+    build: () => bloc,
+    seed: () => const ListenerState.data(),
+    act: (bloc) => bloc.add(const ListenerEvent.stopListening()),
+    expect: () => [const ListenerState.initial()],
+    verify: (_) {
+      verify(() => mockStreamManager.stopListening()).called(1);
+    },
+  );
+
+  // ===========================================================================
+  // TESTS DE UPDATE ESTADO PEDIDO
+  // ===========================================================================
+
+  blocTest<ListenerBloc, ListenerState>(
+    'invoca updateEstadoPedido UseCase y no emite estado si es éxito',
     build: () => bloc,
     act: (bloc) {
       bloc.add(
         const ListenerEvent.updateEstadoPedido(
-          mesa: 'mesa1',
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
           nuevoEstado: 'listo',
         ),
@@ -94,23 +181,23 @@ void main() {
     expect: () => [],
     verify: (_) {
       verify(
-        () => mockRepository.updateEstadoPedido(
-          mesa: 'mesa1',
+        () => mockUpdateEstadoUseCase.execute(
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
-          nuevoEstado: 'listo',
+          nuevoEstadoRaw: 'listo',
         ),
       ).called(1);
     },
   );
 
   blocTest<ListenerBloc, ListenerState>(
-    'emite ListenerState.failure cuando updateEstadoPedido falla',
+    'emite error cuando updateEstadoPedido falla',
     build: () {
       when(
-        () => mockRepository.updateEstadoPedido(
-          mesa: any(named: 'mesa'),
+        () => mockUpdateEstadoUseCase.execute(
           idPedido: any(named: 'idPedido'),
-          nuevoEstado: any(named: 'nuevoEstado'),
+          idMesa: any(named: 'idMesa'),
+          nuevoEstadoRaw: any(named: 'nuevoEstadoRaw'),
         ),
       ).thenAnswer(
         (_) async => const Result.failure(error: RepositoryError.badRequest()),
@@ -120,7 +207,7 @@ void main() {
     act: (bloc) {
       bloc.add(
         const ListenerEvent.updateEstadoPedido(
-          mesa: 'mesa1',
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
           nuevoEstado: 'listo',
         ),
@@ -135,13 +222,17 @@ void main() {
     ],
   );
 
+  // ===========================================================================
+  // TESTS DE UPDATE EN MARCHA PEDIDO
+  // ===========================================================================
+
   blocTest<ListenerBloc, ListenerState>(
-    'invoca updateEnMarchaPedido y no emite nuevo estado si es éxito',
+    'invoca updateEnMarchaPedido UseCase y no emite estado si es éxito',
     build: () => bloc,
     act: (bloc) {
       bloc.add(
         const ListenerEvent.updateEnMarchaPedido(
-          mesa: 'mesa1',
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
           enMarcha: true,
         ),
@@ -150,8 +241,8 @@ void main() {
     expect: () => [],
     verify: (_) {
       verify(
-        () => mockRepository.updateEnMarchaPedido(
-          mesa: 'mesa1',
+        () => mockUpdateEnMarchaUseCase.execute(
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
           enMarcha: true,
         ),
@@ -160,12 +251,12 @@ void main() {
   );
 
   blocTest<ListenerBloc, ListenerState>(
-    'emite ListenerState.failure cuando updateEnMarchaPedido falla',
+    'emite error cuando updateEnMarchaPedido falla',
     build: () {
       when(
-        () => mockRepository.updateEnMarchaPedido(
-          mesa: any(named: 'mesa'),
+        () => mockUpdateEnMarchaUseCase.execute(
           idPedido: any(named: 'idPedido'),
+          idMesa: any(named: 'idMesa'),
           enMarcha: any(named: 'enMarcha'),
         ),
       ).thenAnswer(
@@ -176,7 +267,7 @@ void main() {
     act: (bloc) {
       bloc.add(
         const ListenerEvent.updateEnMarchaPedido(
-          mesa: 'mesa1',
+          idMesa: 'mesa1',
           idPedido: 'pedido1',
           enMarcha: true,
         ),
@@ -189,5 +280,54 @@ void main() {
         isNotNull,
       ),
     ],
+  );
+
+  // ===========================================================================
+  // TESTS DE STREAM ERROR
+  // ===========================================================================
+
+  blocTest<ListenerBloc, ListenerState>(
+    'emite error cuando streamError es recibido',
+    build: () => bloc,
+    act: (bloc) {
+      bloc.add(const ListenerEvent.streamError(RepositoryError.badRequest()));
+    },
+    expect: () => [
+      isA<ListenerState>().having(
+        (s) => s.maybeMap(error: (state) => state.error, orElse: () => null),
+        'error',
+        isNotNull,
+      ),
+    ],
+  );
+
+  // ===========================================================================
+  // TESTS DE DOMAIN EVENT DISPATCH
+  // ===========================================================================
+
+  blocTest<ListenerBloc, ListenerState>(
+    'despacha DomainEvent a través del DomainEventDispatcher',
+    seed: () => const ListenerState.data(),
+    build: () {
+      when(
+        () => mockEventDispatcher.dispatch(any(), any()),
+      ).thenReturn(const DataListenerState());
+      return bloc;
+    },
+    act: (bloc) {
+      bloc.add(
+        const ListenerEvent.domainEventReceived(
+          ProductosRecibidos(productos: []),
+        ),
+      );
+    },
+    verify: (_) {
+      verify(
+        () => mockEventDispatcher.dispatch(
+          any(that: isA<ProductosRecibidos>()),
+          any(),
+        ),
+      ).called(1);
+    },
   );
 }
