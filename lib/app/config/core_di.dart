@@ -4,15 +4,15 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
+import 'package:qribar_cocina/data/adapters/remote/listener_adapter.dart';
 // --- Contratos y DataSources ---
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
 import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_impl.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
+import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_impl.dart';
 // ⭐ IMPORTACIÓN NECESARIA: Contrato del Mapper
 import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
-import 'package:qribar_cocina/data/repositories/remote/listener_repository_impl.dart';
 import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
 import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
 import 'package:qribar_cocina/domain/entities/product/product.dart';
@@ -72,14 +72,14 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerLazySingleton<DomainEventMapper>(() => DomainEventMapperImpl());
 
   // =========================================================================
-  // 2. REPOSITORIES (Dominio - Agregación de Puertos)
+  // 2. ADAPTERS (Implementan Ports del Dominio)
   // =========================================================================
 
-  // ⭐ ISP: El Repository recibe interfaces segregadas
+  // ⭐ ISP: El Adapter recibe interfaces segregadas
   // El DataSource compuesto implementa todas las interfaces
   final dataSource = getIt<ListenersRemoteDataSourceContract>();
 
-  final listenerRepositoryImpl = ListenerRepositoryImpl(
+  final listenerAdapter = ListenerAdapter(
     staticStreams: dataSource, // StaticDataStreamsContract
     dynamicStreams: dataSource, // DynamicDataStreamsContract
     orderCommands: dataSource, // OrderCommandsContract
@@ -87,9 +87,9 @@ void registerCoreModule(GetIt getIt) {
     eventMapper: getIt<DomainEventMapper>(),
   );
 
-  // Registramos la implementación bajo sus dos contratos de dominio
-  getIt.registerLazySingleton<EventSourcePort>(() => listenerRepositoryImpl);
-  getIt.registerLazySingleton<PedidoCommandPort>(() => listenerRepositoryImpl);
+  // Registramos el adapter bajo sus dos contratos de dominio (Ports)
+  getIt.registerLazySingleton<EventSourcePort>(() => listenerAdapter);
+  getIt.registerLazySingleton<PedidoCommandPort>(() => listenerAdapter);
 
   // =========================================================================
   // 3. USE CASES (Dominio / Casos de Uso)

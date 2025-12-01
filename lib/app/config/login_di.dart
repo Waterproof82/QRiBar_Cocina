@@ -3,11 +3,11 @@
 import 'package:get_it/get_it.dart';
 // --- Data Sources ---
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+// --- Adapters y Ports ---
+import 'package:qribar_cocina/features/login/data/adapters/login_adapter.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_contract.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_impl.dart';
-// --- Repositorios y Dominio ---
-import 'package:qribar_cocina/features/login/data/repositories/login_repository_impl.dart';
-import 'package:qribar_cocina/features/login/domain/repositories/login_repository_contract.dart';
+import 'package:qribar_cocina/features/login/domain/ports/login_port.dart';
 import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
 import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case_impl.dart';
 // --- Presentation (Blocs/Cubits) ---
@@ -28,12 +28,12 @@ void registerLoginModule(GetIt getIt) {
   );
 
   // =========================================================================
-  // 2. REPOSITORIES (Dominio)
+  // 2. ADAPTERS (Implementan Ports del Dominio)
   // =========================================================================
 
-  /// Repositorio de Login
-  getIt.registerLazySingleton<LoginRepositoryContract>(
-    () => LoginRepositoryImpl(
+  /// Adapter de Login
+  getIt.registerLazySingleton<LoginPort>(
+    () => LoginAdapter(
       // Inyección del Contrato de Remote Data Source
       getIt<AuthRemoteDataSourceContract>(),
       // Inyeccón de la Instancia de Local Data Source (IdBarDataSource es singleton de bajo nivel)
@@ -49,8 +49,8 @@ void registerLoginModule(GetIt getIt) {
   // Se registra como LazySingleton ya que su instancia no debería cambiar.
   getIt.registerLazySingleton<LoginUseCase>(
     () => LoginUseCaseImpl(
-      // Inyección del Contrato del Repositorio
-      getIt<LoginRepositoryContract>(),
+      // Inyección del Port
+      getIt<LoginPort>(),
     ),
   );
 

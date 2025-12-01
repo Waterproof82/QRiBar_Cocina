@@ -173,6 +173,6 @@ final class ListenersRemoteDataSourceImpl
 
   @override
   Future<void> dispose() async {
-    // La cancelación la gestiona el suscriptor (ListenerRepositoryImpl)
+    // La cancelación la gestiona el suscriptor (ListenerAdapter)
   }
 }

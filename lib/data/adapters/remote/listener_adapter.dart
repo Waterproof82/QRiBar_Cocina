@@ -1,4 +1,4 @@
-// data/repositories/remote/listener_repository_impl.dart
+// data/adapters/remote/listener_adapter.dart
 //
 // ✅ REFACTORIZADO: Cumple SRP, DIP, ISP y Clean Architecture
 // - Usa ReactiveCache para gestión de cachés (SRP)
@@ -12,6 +12,8 @@ import 'dart:developer';
 import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
+// Helpers (SRP)
+import 'package:qribar_cocina/data/adapters/remote/helpers/helpers.dart';
 // Data Sources - Interfaces Segregadas (ISP)
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/contracts/contracts.dart';
@@ -19,8 +21,6 @@ import 'package:qribar_cocina/data/data_sources/remote/contracts/contracts.dart'
 import 'package:qribar_cocina/data/dtos/firebase_change_dto.dart';
 // Mapper & Events
 import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
-// Helpers (SRP)
-import 'package:qribar_cocina/data/repositories/remote/helpers/helpers.dart';
 import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
 // Domain Entities
 import 'package:qribar_cocina/domain/entities/product/product.dart';
@@ -32,7 +32,7 @@ import 'package:qribar_cocina/domain/value_objects/estado_pedido/estado_pedido.d
 // RxDart
 import 'package:rxdart/rxdart.dart';
 
-/// 🎯 Implementación del Repositorio que orquesta la consistencia de datos.
+/// 🎯 Adapter que implementa los Ports del dominio para eventos y comandos.
 ///
 /// Responsabilidad ÚNICA (SRP): Orquestar streams y sincronización.
 /// Delega:
@@ -44,9 +44,8 @@ import 'package:rxdart/rxdart.dart';
 /// - SRP: Solo orquesta, no transforma ni cachea directamente
 /// - DIP: Depende de abstracciones (interfaces)
 /// - ISP: Usa interfaces segregadas del DataSource
-final class ListenerRepositoryImpl
-    implements EventSourcePort, PedidoCommandPort {
-  ListenerRepositoryImpl({
+final class ListenerAdapter implements EventSourcePort, PedidoCommandPort {
+  ListenerAdapter({
     required StaticDataStreamsContract staticStreams,
     required DynamicDataStreamsContract dynamicStreams,
     required OrderCommandsContract orderCommands,
