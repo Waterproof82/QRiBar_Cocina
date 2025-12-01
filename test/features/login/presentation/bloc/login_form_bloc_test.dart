@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
@@ -12,16 +11,12 @@ import 'package:qribar_cocina/features/login/presentation/bloc/login_form_state.
 // Mocks
 class MockLoginUseCase extends Mock implements LoginUseCase {}
 
-class MockListenerBloc extends Mock implements ListenerBloc {}
-
 void main() {
   late MockLoginUseCase mockLoginUseCase;
   late LoginFormBloc bloc;
 
   setUp(() {
     mockLoginUseCase = MockLoginUseCase();
-
-    registerFallbackValue(const ListenerEvent.startListening());
 
     bloc = LoginFormBloc(loginUseCase: mockLoginUseCase);
   });

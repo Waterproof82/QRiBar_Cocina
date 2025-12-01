@@ -3,15 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qribar_cocina/app/const/globals.dart';
 
 void main() {
-  test('Globals.rootScaffoldMessengerKey should not be null', () {
+  test('Globals.navigatorKey should not be null', () {
     expect(Globals.navigatorKey, isNotNull);
   });
 
-  test('Globals.rootScaffoldMessengerKey should be a GlobalKey of ScaffoldMessengerState', () {
-    expect(Globals.navigatorKey, isA<GlobalKey<ScaffoldMessengerState>>());
+  test('Globals.navigatorKey should be a GlobalKey of NavigatorState', () {
+    expect(Globals.navigatorKey, isA<GlobalKey<NavigatorState>>());
   });
 
-  testWidgets('Snackbar shows using Globals.rootScaffoldMessengerKey', (tester) async {
+  testWidgets('Navigation works using Globals.navigatorKey', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: Globals.navigatorKey,
@@ -20,11 +20,13 @@ void main() {
             child: Builder(
               builder: (context) => TextButton(
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Snackbar from Globals')),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const Scaffold(body: Text('Second Page')),
+                    ),
                   );
                 },
-                child: const Text('Show Snackbar'),
+                child: const Text('Navigate'),
               ),
             ),
           ),
@@ -32,11 +34,10 @@ void main() {
       ),
     );
 
-    // Tap to trigger snackbar
-    await tester.tap(find.text('Show Snackbar'));
-    await tester.pump(); // Start animation
-    await tester.pump(const Duration(seconds: 1)); // Let snackbar fully show
+    // Tap to trigger navigation
+    await tester.tap(find.text('Navigate'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Snackbar from Globals'), findsOneWidget);
+    expect(find.text('Second Page'), findsOneWidget);
   });
 }

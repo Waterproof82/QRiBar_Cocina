@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qribar_cocina/app/const/app_colors.dart';
 import 'package:qribar_cocina/features/login/presentation/ui/input_decoration.dart';
 
 void main() {
@@ -18,21 +19,21 @@ void main() {
       expect(decoration.hintText, hint);
       expect(decoration.labelText, label);
 
-      // Verifica que el labelStyle tiene color gris (Colors.grey)
-      expect(decoration.labelStyle?.color, Colors.grey);
+      // Verifica que el labelStyle tiene color correcto
+      expect(decoration.labelStyle?.color, AppColors.textHint);
 
-      // Verifica que el prefixIcon es un Icon con el icono esperado y color deepPurple
+      // Verifica que el prefixIcon es un Icon con el icono esperado y color primaryDark
       expect(decoration.prefixIcon, isA<Icon>());
       final iconWidget = decoration.prefixIcon as Icon;
       expect(iconWidget.icon, icon);
-      expect(iconWidget.color, Colors.deepPurple);
+      expect(iconWidget.color, AppColors.primaryDark);
 
       // Verifica que enabledBorder y focusedBorder tienen el color esperado
       final enabledBorder = decoration.enabledBorder as UnderlineInputBorder;
-      expect(enabledBorder.borderSide.color, Colors.deepPurple);
+      expect(enabledBorder.borderSide.color, AppColors.primaryDark);
 
       final focusedBorder = decoration.focusedBorder as UnderlineInputBorder;
-      expect(focusedBorder.borderSide.color, Colors.deepPurple);
+      expect(focusedBorder.borderSide.color, AppColors.primaryDark);
       expect(focusedBorder.borderSide.width, 2);
     });
 

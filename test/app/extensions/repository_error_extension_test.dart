@@ -139,7 +139,7 @@ void main() {
       const defaultError = RepositoryError.serverError();
 
       expect(userNotFoundError.snackBarType, SnackBarTypeEnum.warning);
-      expect(wrongPasswordError.snackBarType, SnackBarTypeEnum.warning);
+      expect(wrongPasswordError.snackBarType, SnackBarTypeEnum.error);
       expect(defaultError.snackBarType, SnackBarTypeEnum.error);
     });
   });

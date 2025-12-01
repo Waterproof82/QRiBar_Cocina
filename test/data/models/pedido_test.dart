@@ -1,95 +1,317 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qribar_cocina/domain/entities/linea_pedido/linea_pedido.dart';
 import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
+import 'package:qribar_cocina/domain/value_objects/modifier/modifier.dart';
 
 void main() {
   group('Pedido', () {
-    test('constructor debe crear correctamente un Pedido con datos requeridos', () {
-      const pedido = Pedido(
-        cantidad: 2,
-        fecha: '2025-06-25',
-        hora: '12:30',
-        mesa: '5A',
-        numPedido: 101,
-        idProducto: 'prod_001',
-        estadoLinea: 'pendiente',
+    test(
+      'constructor debe crear correctamente un Pedido con datos requeridos',
+      () {
+        final pedido = Pedido(
+          id: 'ped_001',
+          numPedido: 101,
+          mesa: '5A',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [],
+        );
+
+        expect(pedido.id, 'ped_001');
+        expect(pedido.numPedido, 101);
+        expect(pedido.mesa, '5A');
+        expect(pedido.fechaHora, DateTime(2025, 6, 25, 12, 30));
+        expect(pedido.lineas, isEmpty);
+      },
+    );
+
+    test(
+      'envio getter debe retornar cocina si alguna línea es para cocina',
+      () {
+        final pedido = Pedido(
+          id: 'ped_001',
+          numPedido: 101,
+          mesa: '5A',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [
+            LineaPedido(
+              id: 'linea_1',
+              productoId: 'prod_001',
+              nombreProducto: 'Hamburguesa',
+              cantidad: 2,
+              precioUnitario: 10.0,
+              estado: 'pendiente',
+              modifiers: [],
+              envio: 'cocina',
+            ),
+            LineaPedido(
+              id: 'linea_2',
+              productoId: 'prod_002',
+              nombreProducto: 'Refresco',
+              cantidad: 1,
+              precioUnitario: 3.0,
+              estado: 'pendiente',
+              modifiers: [],
+            ),
+          ],
+        );
+
+        expect(pedido.envio, 'cocina');
+      },
+    );
+
+    test(
+      'envio getter debe retornar barra si ninguna línea es para cocina',
+      () {
+        final pedido = Pedido(
+          id: 'ped_001',
+          numPedido: 101,
+          mesa: '5A',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [
+            LineaPedido(
+              id: 'linea_1',
+              productoId: 'prod_001',
+              nombreProducto: 'Refresco',
+              cantidad: 1,
+              precioUnitario: 3.0,
+              estado: 'pendiente',
+              modifiers: [],
+            ),
+          ],
+        );
+
+        expect(pedido.envio, 'barra');
+      },
+    );
+
+    test(
+      'enMarcha getter debe retornar true si alguna línea está en marcha',
+      () {
+        final pedido = Pedido(
+          id: 'ped_001',
+          numPedido: 101,
+          mesa: '5A',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [
+            LineaPedido(
+              id: 'linea_1',
+              productoId: 'prod_001',
+              nombreProducto: 'Hamburguesa',
+              cantidad: 2,
+              precioUnitario: 10.0,
+              estado: 'pendiente',
+              modifiers: [],
+              enMarcha: true,
+            ),
+            LineaPedido(
+              id: 'linea_2',
+              productoId: 'prod_002',
+              nombreProducto: 'Refresco',
+              cantidad: 1,
+              precioUnitario: 3.0,
+              estado: 'pendiente',
+              modifiers: [],
+            ),
+          ],
+        );
+
+        expect(pedido.enMarcha, isTrue);
+      },
+    );
+
+    test('lineasCocina getter debe filtrar solo líneas de cocina', () {
+      final pedido = Pedido(
         id: 'ped_001',
-      );
-
-      expect(pedido.cantidad, 2);
-      expect(pedido.fecha, '2025-06-25');
-      expect(pedido.hora, '12:30');
-      expect(pedido.mesa, '5A');
-      expect(pedido.numPedido, 101);
-      expect(pedido.idProducto, 'prod_001');
-      expect(pedido.estadoLinea, 'pendiente');
-      expect(pedido.id, 'ped_001');
-      expect(pedido.orden, 1);
-      expect(pedido.envio, 'barra');
-      expect(pedido.enMarcha, false);
-      expect(pedido.modifiers, isNull);
-    });
-
-    test('fromJson y toJson deben funcionar correctamente', () {
-      final json = {
-        'cantidad': 1,
-        'categoriaProducto': 'Bebidas',
-        'fecha': '2025-06-25',
-        'hora': '13:00',
-        'titulo': 'Agua Mineral',
-        'precioProducto': 1.5,
-        'mesa': '3B',
-        'numPedido': 202,
-        'idProducto': 'prod_002',
-        'estadoLinea': 'servido',
-        'nota': 'sin hielo',
-        'orden': 2,
-        'envio': 'cocina',
-        'fechaHora': '2025-06-25T13:00:00.000',
-        'id': 'ped_002',
-        'enMarcha': true,
-        'modifiers': [
-          {
-            'name': 'Limón',
-            'increment': 0.5,
-            'mainProduct': 'Agua Mineral',
-          }
+        numPedido: 101,
+        mesa: '5A',
+        fechaHora: DateTime(2025, 6, 25, 12, 30),
+        lineas: const [
+          LineaPedido(
+            id: 'linea_1',
+            productoId: 'prod_001',
+            nombreProducto: 'Hamburguesa',
+            cantidad: 2,
+            precioUnitario: 10.0,
+            estado: 'pendiente',
+            modifiers: [],
+            envio: 'cocina',
+          ),
+          LineaPedido(
+            id: 'linea_2',
+            productoId: 'prod_002',
+            nombreProducto: 'Refresco',
+            cantidad: 1,
+            precioUnitario: 3.0,
+            estado: 'pendiente',
+            modifiers: [],
+          ),
         ],
-        'racion': true,
-      };
-
-      final pedido = Pedido.fromJson(json);
-
-      expect(pedido.categoriaProducto, 'Bebidas');
-      expect(pedido.precioProducto, 1.5);
-      expect(pedido.estadoLinea, 'servido');
-      expect(pedido.orden, 2);
-      expect(pedido.envio, 'cocina');
-      expect(pedido.enMarcha, true);
-      expect(pedido.fechaHora, DateTime.parse('2025-06-25T13:00:00.000'));
-      expect(pedido.modifiers?.first.name, 'Limón');
-      expect(pedido.racion, true);
-
-      final serialized = pedido.toJson();
-      expect(serialized['titulo'], 'Agua Mineral');
-      expect(serialized['modifiers'], isA<List>());
-    });
-
-    test('modifiers debe permitir null o lista vacía', () {
-      const pedido1 = Pedido(
-        cantidad: 1,
-        fecha: '2025-06-25',
-        hora: '14:00',
-        mesa: '2C',
-        numPedido: 303,
-        idProducto: 'prod_003',
-        estadoLinea: 'en espera',
-        id: 'ped_003',
       );
 
-      final pedido2 = pedido1.copyWith(modifiers: []);
+      expect(pedido.lineasCocina.length, 1);
+      expect(pedido.lineasCocina.first.nombreProducto, 'Hamburguesa');
+    });
 
-      expect(pedido1.modifiers, isNull);
-      expect(pedido2.modifiers, isEmpty);
+    test(
+      'todasEnMarcha getter debe retornar true solo si todas las líneas están en marcha',
+      () {
+        final pedidoTodas = Pedido(
+          id: 'ped_001',
+          numPedido: 101,
+          mesa: '5A',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [
+            LineaPedido(
+              id: 'linea_1',
+              productoId: 'prod_001',
+              nombreProducto: 'Hamburguesa',
+              cantidad: 2,
+              precioUnitario: 10.0,
+              estado: 'pendiente',
+              modifiers: [],
+              enMarcha: true,
+            ),
+            LineaPedido(
+              id: 'linea_2',
+              productoId: 'prod_002',
+              nombreProducto: 'Refresco',
+              cantidad: 1,
+              precioUnitario: 3.0,
+              estado: 'pendiente',
+              modifiers: [],
+              enMarcha: true,
+            ),
+          ],
+        );
+
+        expect(pedidoTodas.todasEnMarcha, isTrue);
+
+        final pedidoParcial = Pedido(
+          id: 'ped_002',
+          numPedido: 102,
+          mesa: '5B',
+          fechaHora: DateTime(2025, 6, 25, 12, 30),
+          lineas: const [
+            LineaPedido(
+              id: 'linea_1',
+              productoId: 'prod_001',
+              nombreProducto: 'Hamburguesa',
+              cantidad: 2,
+              precioUnitario: 10.0,
+              estado: 'pendiente',
+              modifiers: [],
+              enMarcha: true,
+            ),
+            LineaPedido(
+              id: 'linea_2',
+              productoId: 'prod_002',
+              nombreProducto: 'Refresco',
+              cantidad: 1,
+              precioUnitario: 3.0,
+              estado: 'pendiente',
+              modifiers: [],
+            ),
+          ],
+        );
+
+        expect(pedidoParcial.todasEnMarcha, isFalse);
+      },
+    );
+
+    test('totalLineas getter debe retornar la cantidad de líneas', () {
+      final pedido = Pedido(
+        id: 'ped_001',
+        numPedido: 101,
+        mesa: '5A',
+        fechaHora: DateTime(2025, 6, 25, 12, 30),
+        lineas: const [
+          LineaPedido(
+            id: 'linea_1',
+            productoId: 'prod_001',
+            nombreProducto: 'Hamburguesa',
+            cantidad: 2,
+            precioUnitario: 10.0,
+            estado: 'pendiente',
+            modifiers: [],
+          ),
+          LineaPedido(
+            id: 'linea_2',
+            productoId: 'prod_002',
+            nombreProducto: 'Refresco',
+            cantidad: 1,
+            precioUnitario: 3.0,
+            estado: 'pendiente',
+            modifiers: [],
+          ),
+        ],
+      );
+
+      expect(pedido.totalLineas, 2);
+    });
+
+    test('lineasEnMarcha getter debe contar líneas en marcha', () {
+      final pedido = Pedido(
+        id: 'ped_001',
+        numPedido: 101,
+        mesa: '5A',
+        fechaHora: DateTime(2025, 6, 25, 12, 30),
+        lineas: const [
+          LineaPedido(
+            id: 'linea_1',
+            productoId: 'prod_001',
+            nombreProducto: 'Hamburguesa',
+            cantidad: 2,
+            precioUnitario: 10.0,
+            estado: 'pendiente',
+            modifiers: [],
+            enMarcha: true,
+          ),
+          LineaPedido(
+            id: 'linea_2',
+            productoId: 'prod_002',
+            nombreProducto: 'Refresco',
+            cantidad: 1,
+            precioUnitario: 3.0,
+            estado: 'pendiente',
+            modifiers: [],
+          ),
+          LineaPedido(
+            id: 'linea_3',
+            productoId: 'prod_003',
+            nombreProducto: 'Pizza',
+            cantidad: 1,
+            precioUnitario: 15.0,
+            estado: 'pendiente',
+            modifiers: [],
+            enMarcha: true,
+          ),
+        ],
+      );
+
+      expect(pedido.lineasEnMarcha, 2);
+    });
+
+    test('LineaPedido debe soportar modifiers', () {
+      const linea = LineaPedido(
+        id: 'linea_1',
+        productoId: 'prod_001',
+        nombreProducto: 'Hamburguesa',
+        cantidad: 2,
+        precioUnitario: 10.0,
+        estado: 'pendiente',
+        modifiers: [
+          Modifier(
+            name: 'Extra queso',
+            increment: 1.5,
+            mainProductId: 'prod_001',
+          ),
+        ],
+        nota: 'Sin cebolla',
+      );
+
+      expect(linea.modifiers.length, 1);
+      expect(linea.modifiers.first.name, 'Extra queso');
+      expect(linea.nota, 'Sin cebolla');
     });
   });
 }

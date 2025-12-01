@@ -15,11 +15,14 @@ void main() {
     });
 
     test('idBar lanza StateError si no está inicializado', () {
-
       expect(() => idBarDataSource.idBar, throwsA(isA<StateError>()));
       expect(
         () => idBarDataSource.idBar,
-        throwsA(predicate((e) => e is StateError && e.message == 'idBar no ha sido inicializado')),
+        throwsA(predicate(
+            (e) =>
+                e is StateError &&
+                e.message == 'idBar has not been initialized.',
+        )),
       );
     });
 
