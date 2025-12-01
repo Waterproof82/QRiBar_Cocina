@@ -38,12 +38,9 @@ void registerCoreModule(GetIt getIt) {
   // 1. DATA SOURCES
   // =========================================================================
 
-  /// Listener Remoto (Firebase)
+  /// Listener Remoto (Firebase) - Implementación concreta
   getIt.registerLazySingleton<ListenersRemoteDataSourceContract>(
-    // ⭐ CORRECCIÓN: Instanciamos la clase de implementación CONCRETA
-    () => ListenersRemoteDataSourceImpl(
-      database: getIt<FirebaseDatabase>(), // Inyección de Framework
-    ),
+    () => ListenersRemoteDataSourceImpl(database: getIt<FirebaseDatabase>()),
   );
 
   /// Localization Local
@@ -64,14 +61,19 @@ void registerCoreModule(GetIt getIt) {
   // 2. REPOSITORIES (Dominio - Agregación de Puertos)
   // =========================================================================
 
-  // ⭐ CORRECCIÓN 2: El Repositorio debe ser accesible a través de los Puertos SEGEGRADOS
+  // ⭐ ISP: El Repository recibe interfaces segregadas
+  // El DataSource compuesto implementa todas las interfaces
+  final dataSource = getIt<ListenersRemoteDataSourceContract>();
+
   final listenerRepositoryImpl = ListenerRepositoryImpl(
-    database: getIt<FirebaseDatabase>(),
-    dataSource: getIt<ListenersRemoteDataSourceContract>(),
+    staticStreams: dataSource, // StaticDataStreamsContract
+    dynamicStreams: dataSource, // DynamicDataStreamsContract
+    orderCommands: dataSource, // OrderCommandsContract
+    lifecycle: dataSource, // DataSourceLifecycleContract
     eventMapper: getIt<DomainEventMapper>(),
   );
 
-  // Registramos la implementación bajo sus dos contratos
+  // Registramos la implementación bajo sus dos contratos de dominio
   getIt.registerLazySingleton<EventSourcePort>(() => listenerRepositoryImpl);
   getIt.registerLazySingleton<PedidoCommandPort>(() => listenerRepositoryImpl);
 
