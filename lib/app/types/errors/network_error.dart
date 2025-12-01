@@ -84,6 +84,9 @@ sealed class NetworkError with _$NetworkError {
         // Para otros códigos de error, asume que es un fallo de autenticación
         return const NetworkError.biometricAuthFailed();
       }
+      if (error is FormatException) {
+        return const NetworkError.formatException();
+      }
       if (error is Exception) {
         if (error is DioException) {
           return getErrorFromDioError(error);
@@ -92,9 +95,6 @@ sealed class NetworkError with _$NetworkError {
           return const NetworkError.noInternetConnection();
         }
         return const NetworkError.unexpectedError();
-      }
-      if (error is FormatException) {
-        return const NetworkError.formatException();
       }
 
       if (error.toString().contains('is not a subtype of')) {

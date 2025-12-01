@@ -1,73 +1,115 @@
-import 'package:firebase_database/firebase_database.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qribar_cocina/app/enums/estado_pedido_enum.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
+import 'package:qribar_cocina/data/adapters/remote/listener_adapter.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
-import 'package:qribar_cocina/data/repositories/remote/listener_repository_impl.dart';
+import 'package:qribar_cocina/data/data_sources/remote/contracts/contracts.dart';
+import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
+import 'package:qribar_cocina/domain/events/domain_events.dart';
+import 'package:qribar_cocina/domain/value_objects/estado_pedido/estado_pedido.dart';
 
-class MockFirebaseDatabase extends Mock implements FirebaseDatabase {}
+// Mocks
+class MockStaticDataStreamsContract extends Mock
+    implements StaticDataStreamsContract {}
 
-class MockListenersRemoteDataSourceContract extends Mock
-    implements ListenersRemoteDataSourceContract {}
+class MockDynamicDataStreamsContract extends Mock
+    implements DynamicDataStreamsContract {}
 
-class MockDatabaseReference extends Mock implements DatabaseReference {}
+class MockOrderCommandsContract extends Mock implements OrderCommandsContract {}
+
+class MockDataSourceLifecycleContract extends Mock
+    implements DataSourceLifecycleContract {}
+
+class MockDomainEventMapper extends Mock implements DomainEventMapper {}
 
 void main() {
-  late MockFirebaseDatabase mockDatabase;
-  late MockListenersRemoteDataSourceContract mockDataSource;
-  late ListenerRepositoryImpl repository;
-  late MockDatabaseReference mockRef;
+  late MockStaticDataStreamsContract mockStaticStreams;
+  late MockDynamicDataStreamsContract mockDynamicStreams;
+  late MockOrderCommandsContract mockOrderCommands;
+  late MockDataSourceLifecycleContract mockLifecycle;
+  late MockDomainEventMapper mockEventMapper;
+  late ListenerAdapter adapter;
 
   setUp(() {
-    mockDatabase = MockFirebaseDatabase();
-    mockDataSource = MockListenersRemoteDataSourceContract();
-    mockRef = MockDatabaseReference();
+    mockStaticStreams = MockStaticDataStreamsContract();
+    mockDynamicStreams = MockDynamicDataStreamsContract();
+    mockOrderCommands = MockOrderCommandsContract();
+    mockLifecycle = MockDataSourceLifecycleContract();
+    mockEventMapper = MockDomainEventMapper();
+
     IdBarDataSource.instance.setIdBarForTest('test_id');
 
-    when(() => mockDatabase.ref(any())).thenReturn(mockRef);
-    when(() => mockRef.update(any())).thenAnswer((_) async {});
+    // Setup streams vacíos por defecto
+    when(
+      () => mockStaticStreams.rawProductsStream,
+    ).thenAnswer((_) => const Stream.empty());
+    when(
+      () => mockStaticStreams.rawCategoriesStream,
+    ).thenAnswer((_) => const Stream.empty());
+    when(
+      () => mockDynamicStreams.rawOrdersStream,
+    ).thenAnswer((_) => const Stream.empty());
+    when(
+      () => mockDynamicStreams.rawTablesStream,
+    ).thenAnswer((_) => const Stream.empty());
 
-    repository = ListenerRepositoryImpl(
-      database: mockDatabase,
-      dataSource: mockDataSource,
+    // Mock dispose para tearDown
+    when(() => mockLifecycle.dispose()).thenAnswer((_) async {});
+
+    adapter = ListenerAdapter(
+      staticStreams: mockStaticStreams,
+      dynamicStreams: mockDynamicStreams,
+      orderCommands: mockOrderCommands,
+      lifecycle: mockLifecycle,
+      eventMapper: mockEventMapper,
     );
+  });
+
+  tearDown(() async {
+    await adapter.dispose();
   });
 
   group('initializeListeners', () {
     test(
-      'debe ejecutar todos los listeners y devolver Result.success',
+      'debe inicializar listeners y devolver Result.success cuando idBar existe',
       () async {
-        when(() => mockDataSource.addProduct()).thenAnswer((_) async {});
-        when(() => mockDataSource.addCategoriaMenu()).thenAnswer((_) async {});
-        when(() => mockDataSource.addSalaMesas()).thenAnswer((_) async {});
         when(
-          () => mockDataSource.addAndChangedPedidos(),
-        ).thenAnswer((_) async {});
-        when(() => mockDataSource.removePedidos()).thenAnswer((_) async {});
+          () => mockLifecycle.initializeListeners(),
+        ).thenAnswer((_) async => const Result.success(null));
 
-        final result = await repository.initializeListeners();
+        final result = await adapter.initializeListeners();
 
         expect(result, isA<Success<void>>());
-        expect((result as Success).data, isNull);
-
-        verifyInOrder([
-          () => mockDataSource.addProduct(),
-          () => mockDataSource.addCategoriaMenu(),
-          () => mockDataSource.addSalaMesas(),
-          () => mockDataSource.addAndChangedPedidos(),
-          () => mockDataSource.removePedidos(),
-        ]);
+        verify(() => mockLifecycle.initializeListeners()).called(1);
       },
     );
 
     test(
-      'debe capturar errores y devolver Result.failure con RepositoryError',
+      'debe devolver Result.failure cuando idBar no está inicializado',
       () async {
-        when(() => mockDataSource.addProduct()).thenThrow(Exception('Error'));
+        IdBarDataSource.instance.clearIdBarForTest();
 
-        final result = await repository.initializeListeners();
+        final result = await adapter.initializeListeners();
+
+        expect(result, isA<Failure<void>>());
+        final failure = result as Failure<void>;
+        expect(failure.error, isA<RepositoryError>());
+        verifyNever(() => mockLifecycle.initializeListeners());
+      },
+    );
+
+    test(
+      'debe capturar errores del lifecycle y devolver Result.failure',
+      () async {
+        when(
+          () => mockLifecycle.initializeListeners(),
+        ).thenThrow(Exception('Error de conexión'));
+
+        final result = await adapter.initializeListeners();
 
         expect(result, isA<Failure<void>>());
         final failure = result as Failure<void>;
@@ -77,82 +119,117 @@ void main() {
   });
 
   group('updateEstadoPedido', () {
-    test(
-      'actualiza correctamente estado_linea y devuelve Result.success',
-      () async {
-        final result = await repository.updateEstadoPedido(
+    test('debe delegar al orderCommands y devolver Result.success', () async {
+      when(
+        () => mockOrderCommands.updateEstadoPedido(
+          mesa: any(named: 'mesa'),
+          idPedido: any(named: 'idPedido'),
+          nuevoEstado: any(named: 'nuevoEstado'),
+        ),
+      ).thenAnswer((_) async => const Result.success(null));
+
+      final result = await adapter.updateEstadoPedido(
+        idMesa: 'mesa1',
+        idPedido: 'pedido123',
+        nuevoEstado: const EstadoPedido(EstadoPedidoEnum.pendiente),
+      );
+
+      expect(result, isA<Success<void>>());
+      verify(
+        () => mockOrderCommands.updateEstadoPedido(
           mesa: 'mesa1',
           idPedido: 'pedido123',
-          nuevoEstado: 'listo',
-        );
+          nuevoEstado: 'pendiente',
+        ),
+      ).called(1);
+    });
 
-        expect(result, isA<Success<void>>());
-        expect((result as Success).data, isNull);
-        verify(() => mockRef.update({'estado_linea': 'listo'})).called(1);
-      },
-    );
+    test('debe propagar errores del orderCommands', () async {
+      when(
+        () => mockOrderCommands.updateEstadoPedido(
+          mesa: any(named: 'mesa'),
+          idPedido: any(named: 'idPedido'),
+          nuevoEstado: any(named: 'nuevoEstado'),
+        ),
+      ).thenAnswer(
+        (_) async => const Result.failure(error: RepositoryError.serverError()),
+      );
 
-    test('devuelve Result.failure si falla actualización', () async {
-      when(() => mockRef.update(any())).thenThrow(Exception('Error Firebase'));
-
-      final result = await repository.updateEstadoPedido(
-        mesa: 'mesa1',
+      final result = await adapter.updateEstadoPedido(
+        idMesa: 'mesa1',
         idPedido: 'pedido123',
-        nuevoEstado: 'fallido',
+        nuevoEstado: const EstadoPedido(EstadoPedidoEnum.cocinado),
       );
 
       expect(result, isA<Failure<void>>());
-      final failure = result as Failure<void>;
-      expect(failure.error, isA<RepositoryError>());
     });
   });
 
   group('updateEnMarchaPedido', () {
-    test(
-      'actualiza correctamente en_marcha y devuelve Result.success',
-      () async {
-        final result = await repository.updateEnMarchaPedido(
+    test('debe delegar al orderCommands con enMarcha=true', () async {
+      when(
+        () => mockOrderCommands.updateEnMarchaPedido(
+          mesa: any(named: 'mesa'),
+          idPedido: any(named: 'idPedido'),
+          enMarcha: any(named: 'enMarcha'),
+        ),
+      ).thenAnswer((_) async => const Result.success(null));
+
+      final result = await adapter.updateEnMarchaPedido(
+        idMesa: 'mesa1',
+        idPedido: 'pedido456',
+        enMarcha: true,
+      );
+
+      expect(result, isA<Success<void>>());
+      verify(
+        () => mockOrderCommands.updateEnMarchaPedido(
           mesa: 'mesa1',
           idPedido: 'pedido456',
           enMarcha: true,
-        );
+        ),
+      ).called(1);
+    });
 
-        expect(result, isA<Success<void>>());
-        expect((result as Success).data, isNull);
-        verify(() => mockRef.update({'en_marcha': true})).called(1);
-      },
-    );
+    test('debe delegar al orderCommands con enMarcha=false', () async {
+      when(
+        () => mockOrderCommands.updateEnMarchaPedido(
+          mesa: any(named: 'mesa'),
+          idPedido: any(named: 'idPedido'),
+          enMarcha: any(named: 'enMarcha'),
+        ),
+      ).thenAnswer((_) async => const Result.success(null));
 
-    test('devuelve Result.failure si falla actualización', () async {
-      final idBarDataSource = IdBarDataSource.instance;
-      IdBarDataSource.instance.clearIdBarForTest();
-
-      when(() => mockRef.update(any())).thenThrow(Exception('Error Firebase'));
-
-      final result = await repository.updateEnMarchaPedido(
-        mesa: 'mesa1',
+      final result = await adapter.updateEnMarchaPedido(
+        idMesa: 'mesa1',
         idPedido: 'pedido456',
         enMarcha: false,
       );
 
-      expect(result, isA<Failure<void>>());
-      final failure = result as Failure<void>;
-      expect(failure.error, isA<RepositoryError>());
-      expect(() => idBarDataSource.idBar, throwsA(isA<StateError>()));
-      expect(
-        () => idBarDataSource.idBar,
-        throwsA(
-          predicate(
-            (e) =>
-                e is StateError && e.message == 'idBar no ha sido inicializado',
-          ),
+      expect(result, isA<Success<void>>());
+      verify(
+        () => mockOrderCommands.updateEnMarchaPedido(
+          mesa: 'mesa1',
+          idPedido: 'pedido456',
+          enMarcha: false,
         ),
-      );
+      ).called(1);
     });
   });
 
-  test('dispose llama correctamente a dispose del dataSource', () {
-    repository.dispose();
-    verify(() => mockDataSource.dispose()).called(1);
+  group('domainEventsStream', () {
+    test('debe exponer un stream de eventos de dominio', () {
+      expect(adapter.domainEventsStream, isA<Stream<DomainEvent>>());
+    });
+  });
+
+  group('dispose', () {
+    test('debe llamar a dispose del lifecycle', () async {
+      when(() => mockLifecycle.dispose()).thenAnswer((_) async {});
+
+      await adapter.dispose();
+
+      verify(() => mockLifecycle.dispose()).called(1);
+    });
   });
 }
