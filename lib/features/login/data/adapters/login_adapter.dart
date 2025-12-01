@@ -5,25 +5,24 @@ import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_contract.dart';
-import 'package:qribar_cocina/features/login/domain/repositories/login_repository_contract.dart';
+import 'package:qribar_cocina/features/login/domain/ports/login_port.dart';
 
-/// A final class that implements [LoginRepositoryContract].
+/// A final class that implements [LoginPort].
 ///
-/// This repository handles user login operations, interacting with
+/// This adapter handles user login operations, interacting with
 /// a remote authentication data source and a local data source for bar ID.
-final class LoginRepositoryImpl implements LoginRepositoryContract {
+final class LoginAdapter implements LoginPort {
   /// The contract for the remote authentication data source.
   final AuthRemoteDataSourceContract _authDataSource;
 
   /// The local data source for managing the bar ID.
   final IdBarDataSource _idBarDataSource;
 
-  /// Creates an instance of [LoginRepositoryImpl].
+  /// Creates an instance of [LoginAdapter].
   ///
   /// Requires an [AuthRemoteDataSourceContract] for authentication
   /// and an [IdBarDataSource] for local bar ID management.
-  LoginRepositoryImpl(this._authDataSource, this._idBarDataSource);
-
+  LoginAdapter(this._authDataSource, this._idBarDataSource);
   @override
   /// Attempts to log in a user with the provided [email] and [password].
   ///

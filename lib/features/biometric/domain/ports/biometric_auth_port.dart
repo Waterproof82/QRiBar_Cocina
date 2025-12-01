@@ -5,7 +5,7 @@ import 'package:qribar_cocina/app/types/result.dart';
 ///
 /// This contract defines the operations related to checking biometric availability,
 /// authenticating via biometrics, and securely managing credentials for biometric login.
-abstract class BiometricAuthRepository {
+abstract class BiometricAuthPort {
   /// Checks if biometric authentication is available on the device.
   /// Returns a `Result<bool>` indicating whether biometric auth can be used.
   Future<Result<bool>> canAuthenticateWithBiometrics();

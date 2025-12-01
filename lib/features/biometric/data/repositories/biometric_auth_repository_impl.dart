@@ -4,10 +4,10 @@ import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source.dart';
-import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
+import 'package:qribar_cocina/features/biometric/domain/ports/biometric_auth_port.dart';
 import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
 
-final class BiometricAuthRepositoryImpl implements BiometricAuthRepository {
+final class BiometricAuthRepositoryImpl implements BiometricAuthPort {
   final BiometricAuthDataSource _biometricDataSource;
   final SecureCredentialStorageDataSource _secureStorageDataSource;
   final LoginUseCase _loginUseCase;
