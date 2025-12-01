@@ -23,6 +23,9 @@ import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.
 import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case_impl.dart';
 import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case.dart';
 import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case_impl.dart';
+// Adapters (Implementaciones)
+import 'package:qribar_cocina/features/app/bloc/adapters/domain_event_dispatcher_adapter.dart';
+import 'package:qribar_cocina/features/app/bloc/adapters/event_stream_manager_adapter.dart';
 // --- Handlers y Servicios del BLoC (SRP) ---
 import 'package:qribar_cocina/features/app/bloc/handlers/categorias_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/handlers/domain_event_handler.dart';
@@ -30,10 +33,9 @@ import 'package:qribar_cocina/features/app/bloc/handlers/pedidos_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/handlers/productos_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc_impl.dart';
-import 'package:qribar_cocina/features/app/bloc/services/domain_event_dispatcher.dart';
-import 'package:qribar_cocina/features/app/bloc/services/domain_event_dispatcher_port.dart';
-import 'package:qribar_cocina/features/app/bloc/services/event_stream_manager.dart';
-import 'package:qribar_cocina/features/app/bloc/services/event_stream_manager_port.dart';
+// Ports (Contratos)
+import 'package:qribar_cocina/features/app/bloc/ports/domain_event_dispatcher_port.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
 // --- Presentación (Blocs/Cubits) y Providers de UI ---
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
@@ -142,11 +144,11 @@ void registerCoreModule(GetIt getIt) {
   // 4.2 SERVICIOS DEL BLOC (SRP: Gestión de streams y dispatch de eventos)
   // ---------------------------------------------------------------------------
   getIt.registerFactory<EventStreamManagerPort>(
-    () => EventStreamManager(eventSource: getIt<EventSourcePort>()),
+    () => EventStreamManagerAdapter(eventSource: getIt<EventSourcePort>()),
   );
 
   getIt.registerFactory<DomainEventDispatcherPort>(
-    () => DomainEventDispatcher(
+    () => DomainEventDispatcherAdapter(
       productosHandler: getIt<DomainDataHandler<Product>>(),
       categoriasHandler: getIt<DomainDataHandler<CategoriaProducto>>(),
       pedidosHandler: getIt<DomainDataHandler<Pedido>>(),

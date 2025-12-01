@@ -14,8 +14,8 @@ import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc_impl.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_state.dart';
-import 'package:qribar_cocina/features/app/bloc/services/domain_event_dispatcher_port.dart';
-import 'package:qribar_cocina/features/app/bloc/services/event_stream_manager_port.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/domain_event_dispatcher_port.dart';
+import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
 
 // =============================================================================
 // MOCKS (ISP: Cada mock implementa solo una interfaz abstracta)
