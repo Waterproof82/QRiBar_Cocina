@@ -8,7 +8,7 @@ import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
 import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listener_remote_data_source_impl.dart';
+import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_impl.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
 // ⭐ IMPORTACIÓN NECESARIA: Contrato del Mapper
 import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
