@@ -1,0 +1,11 @@
+pre-commit:
+  parallel: true # Ejecuta análisis y formato al mismo tiempo (más rápido)
+  commands:
+    analyze:
+      glob: "*.dart" # Solo se activa si hay cambios en archivos Dart
+      run: flutter analyze
+    
+    check-format:
+      glob: "*.dart"
+      # Verifica el formato sin modificar (falla si está mal)
+      run: dart format . --set-exit-if-changed
