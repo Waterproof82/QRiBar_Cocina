@@ -19,7 +19,9 @@ void main() {
     });
 
     test('fromException returns noInternetConnection for SocketException', () {
-      final error = NetworkError.fromException(const SocketException('Failed host lookup'));
+      final error = NetworkError.fromException(
+        const SocketException('Failed host lookup'),
+      );
       expect(error, const NetworkError.noInternetConnection());
     });
 
@@ -29,24 +31,33 @@ void main() {
     });
 
     test('fromException returns formatException for FormatException', () {
-      final error = NetworkError.fromException(const FormatException('Format exception'));
+      final error = NetworkError.fromException(
+        const FormatException('Format exception'),
+      );
       expect(error, const NetworkError.formatException());
     });
 
-    test('fromException returns unableToProcess if error string contains subtype message', () {
-      final error = NetworkError.fromException('type \'int\' is not a subtype of type \'String\'');
-      expect(error, const NetworkError.unableToProcess());
-    });
+    test(
+      'fromException returns unableToProcess if error string contains subtype message',
+      () {
+        final error = NetworkError.fromException(
+          'type \'int\' is not a subtype of type \'String\'',
+        );
+        expect(error, const NetworkError.unableToProcess());
+      },
+    );
 
     test('fromException returns unexpectedError for unknown error type', () {
       final error = NetworkError.fromException(12345);
       expect(error, const NetworkError.unexpectedError());
     });
 
-    test('fromException catches errors in try-catch and returns unexpectedError', () {
-
-      final error = NetworkError.fromException(null);
-      expect(error, const NetworkError.unexpectedError());
-    });
+    test(
+      'fromException catches errors in try-catch and returns unexpectedError',
+      () {
+        final error = NetworkError.fromException(null);
+        expect(error, const NetworkError.unexpectedError());
+      },
+    );
   });
 }

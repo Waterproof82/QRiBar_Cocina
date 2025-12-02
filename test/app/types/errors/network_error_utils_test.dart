@@ -23,23 +23,29 @@ void main() {
       expect(result, const NetworkError.requestTimeout());
     });
 
-    test('returns unableToProcess when unknown type contains subtype error', () {
-      final error = DioException(
-        requestOptions: RequestOptions(),
-        error: 'type \'int\' is not a subtype of type \'String\'',
-      );
-      final result = getErrorFromDioError(error);
-      expect(result, const NetworkError.unableToProcess());
-    });
+    test(
+      'returns unableToProcess when unknown type contains subtype error',
+      () {
+        final error = DioException(
+          requestOptions: RequestOptions(),
+          error: 'type \'int\' is not a subtype of type \'String\'',
+        );
+        final result = getErrorFromDioError(error);
+        expect(result, const NetworkError.unableToProcess());
+      },
+    );
 
-    test('returns noInternetConnection when unknown type without subtype error', () {
-      final error = DioException(
-        requestOptions: RequestOptions(),
-        error: 'Some other error message',
-      );
-      final result = getErrorFromDioError(error);
-      expect(result, const NetworkError.noInternetConnection());
-    });
+    test(
+      'returns noInternetConnection when unknown type without subtype error',
+      () {
+        final error = DioException(
+          requestOptions: RequestOptions(),
+          error: 'Some other error message',
+        );
+        final result = getErrorFromDioError(error);
+        expect(result, const NetworkError.noInternetConnection());
+      },
+    );
 
     test('returns sendTimeout for DioExceptionType.sendTimeout', () {
       final error = DioException(
@@ -58,7 +64,7 @@ void main() {
           statusCode: 400,
           requestOptions: RequestOptions(),
           data: {
-            'error': {'error_type': 'INFO_NOT_MATCHING'}
+            'error': {'error_type': 'INFO_NOT_MATCHING'},
           },
         ),
       );
@@ -66,27 +72,30 @@ void main() {
       expect(result, const NetworkError.infoNotMatching());
     });
 
-    test('returns badRequestListErrors when errorDescription is list of strings', () {
-      final errorDescription = ['error1', 'error2'];
-      final error = DioException(
-        type: DioExceptionType.badResponse,
-        requestOptions: RequestOptions(),
-        response: Response(
-          statusCode: 400,
+    test(
+      'returns badRequestListErrors when errorDescription is list of strings',
+      () {
+        final errorDescription = ['error1', 'error2'];
+        final error = DioException(
+          type: DioExceptionType.badResponse,
           requestOptions: RequestOptions(),
-          data: {
-            'error': {'error_description': errorDescription}
+          response: Response(
+            statusCode: 400,
+            requestOptions: RequestOptions(),
+            data: {
+              'error': {'error_description': errorDescription},
+            },
+          ),
+        );
+        final result = getErrorFromDioError(error);
+        expect(result, isA<NetworkError>());
+        result.whenOrNull(
+          badRequestListErrors: (listErrors) {
+            expect(listErrors, errorDescription);
           },
-        ),
-      );
-      final result = getErrorFromDioError(error);
-      expect(result, isA<NetworkError>());
-      result.whenOrNull(
-        badRequestListErrors: (listErrors) {
-          expect(listErrors, errorDescription);
-        },
-      );
-    });
+        );
+      },
+    );
 
     test('returns correct NetworkError based on statusCode', () {
       final codes = {
@@ -98,8 +107,12 @@ void main() {
         408: const NetworkError.requestTimeout(),
         500: const NetworkError.internalServerError(),
         503: const NetworkError.serviceUnavailable(),
-        999: const NetworkError.defaultError('Received invalid status code: 999'),
-        null: const NetworkError.defaultError('Received invalid status code: null'),
+        999: const NetworkError.defaultError(
+          'Received invalid status code: 999',
+        ),
+        null: const NetworkError.defaultError(
+          'Received invalid status code: null',
+        ),
       };
 
       for (final entry in codes.entries) {

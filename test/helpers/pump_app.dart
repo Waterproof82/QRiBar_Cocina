@@ -6,7 +6,12 @@ import 'package:qribar_cocina/app/const/globals.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
 
 extension PumpApp on WidgetTester {
-  Future<void> pumpApp(Widget child, {List<RepositoryProvider<dynamic>> repositories = const [], List<BlocProvider<dynamic>> blocs = const [], Locale? locale}) {
+  Future<void> pumpApp(
+    Widget child, {
+    List<RepositoryProvider<dynamic>> repositories = const [],
+    List<BlocProvider<dynamic>> blocs = const [],
+    Locale? locale,
+  }) {
     Widget wrapped = child;
 
     if (blocs.isNotEmpty) {
@@ -14,14 +19,22 @@ extension PumpApp on WidgetTester {
     }
 
     if (repositories.isNotEmpty) {
-      wrapped = MultiRepositoryProvider(providers: repositories, child: wrapped);
+      wrapped = MultiRepositoryProvider(
+        providers: repositories,
+        child: wrapped,
+      );
     }
 
     return pumpWidget(
       MaterialApp(
         navigatorKey: Globals.navigatorKey,
         locale: locale,
-        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: const [Locale('en'), Locale('es')],
         home: Scaffold(body: wrapped),
       ),

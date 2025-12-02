@@ -18,11 +18,13 @@ void main() {
       expect(() => idBarDataSource.idBar, throwsA(isA<StateError>()));
       expect(
         () => idBarDataSource.idBar,
-        throwsA(predicate(
+        throwsA(
+          predicate(
             (e) =>
                 e is StateError &&
                 e.message == 'idBar has not been initialized.',
-        )),
+          ),
+        ),
       );
     });
 

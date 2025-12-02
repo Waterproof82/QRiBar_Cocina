@@ -13,9 +13,10 @@ final class FilterPedidosForCocinaUseCaseImpl
     final pedidosRelevantes = todosLosPedidos.where((pedido) {
       // Verificamos el flag maestro (calculado en el Mapper)
       // O verificamos las líneas directamente para seguridad doble
-      return pedido.lineas.any((linea) => 
-          linea.envio.toLowerCase() == 'cocina' && 
-          linea.estado != EstadoPedidoEnum.bloqueado.name
+      return pedido.lineas.any(
+        (linea) =>
+            linea.envio.toLowerCase() == 'cocina' &&
+            linea.estado != EstadoPedidoEnum.bloqueado.name,
       );
     }).toList();
 
@@ -23,10 +24,10 @@ final class FilterPedidosForCocinaUseCaseImpl
     // Si quieres que en la tablet de cocina NO aparezcan las Coca-Colas,
     // debes crear una copia del pedido filtrando sus líneas.
     return pedidosRelevantes.map((pedido) {
-      final lineasSoloCocina = pedido.lineas.where((linea) => 
-         linea.envio.toLowerCase() == 'cocina'
-      ).toList();
-      
+      final lineasSoloCocina = pedido.lineas
+          .where((linea) => linea.envio.toLowerCase() == 'cocina')
+          .toList();
+
       // copyWith viene de Freezed
       return pedido.copyWith(lineas: lineasSoloCocina);
     }).toList();

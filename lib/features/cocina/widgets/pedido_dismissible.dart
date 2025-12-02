@@ -91,7 +91,8 @@ final class PedidoDismissible extends StatelessWidget {
               // mesa: itemPedido.mesa,
               idPedido:
                   itemLinea.id, // ID de la Línea que se va a mutar en la BD
-              nuevoEstado: EstadoPedidoEnum.cocinado.name, idMesa: mesaVar,
+              nuevoEstado: EstadoPedidoEnum.cocinado.name,
+              idMesa: mesaVar,
             ),
           );
           return true; // Allow dismiss
