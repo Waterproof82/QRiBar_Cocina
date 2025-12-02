@@ -172,7 +172,7 @@ final class BiometricAuthBloc
     try {
       final result = await _authenticateUseCase.callAuthenticateAndLogin(
         localizedReason: event.localizedReason,
-        androidAuthMessages: event.androidAuthMessages,
+        messages: event.messages,
       );
 
       result.when(

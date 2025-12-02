@@ -5,12 +5,16 @@ import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 // --- Adapters ---
 import 'package:qribar_cocina/features/biometric/data/adapters/biometric_auth_adapter.dart';
+import 'package:qribar_cocina/features/biometric/data/adapters/credential_storage_adapter.dart';
 // --- Data Sources ---
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source_impl.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source_impl.dart';
+// --- Ports ---
 import 'package:qribar_cocina/features/biometric/domain/ports/biometric_auth_port.dart';
+import 'package:qribar_cocina/features/biometric/domain/ports/credential_storage_port.dart';
+// --- Use Cases ---
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case_impl.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/clear_biometric_credentials_use_case.dart';
@@ -31,29 +35,31 @@ void registerBiometricModule(GetIt getIt) {
   /// Data Source de Almacenamiento Seguro (Secure Storage)
   getIt.registerLazySingleton<SecureCredentialStorageDataSource>(
     () => SecureCredentialStorageDataSourceImpl(
-      // Inyección del Framework registrado en di.dart
       secureStorage: getIt<FlutterSecureStorage>(),
     ),
   );
 
   /// Data Source de Autenticación Biométrica (Local Auth)
   getIt.registerLazySingleton<BiometricAuthDataSource>(
-    () => BiometricAuthDataSourceImpl(
-      // Inyección del Framework registrado en di.dart
-      auth: getIt<LocalAuthentication>(),
-    ),
+    () => BiometricAuthDataSourceImpl(auth: getIt<LocalAuthentication>()),
   );
 
   // =========================================================================
-  // 2. ADAPTER (Implementa Port del Dominio)
+  // 2. ADAPTERS (Implementan Ports del Dominio) - ISP Segregados
   // =========================================================================
 
-  /// Adapter de Autenticación Biométrica
+  /// 💾 Adapter de Almacenamiento de Credenciales
+  getIt.registerLazySingleton<CredentialStoragePort>(
+    () => CredentialStorageAdapter(
+      secureStorageDataSource: getIt<SecureCredentialStorageDataSource>(),
+    ),
+  );
+
+  /// 🔐 Adapter de Autenticación Biométrica
   getIt.registerLazySingleton<BiometricAuthPort>(
     () => BiometricAuthAdapter(
       biometricDataSource: getIt<BiometricAuthDataSource>(),
-      secureStorageDataSource: getIt<SecureCredentialStorageDataSource>(),
-      // Dependencia inter-módulo: Usa un Caso de Uso del Módulo Login.
+      credentialStorage: getIt<CredentialStoragePort>(),
       loginUseCase: getIt<LoginUseCase>(),
     ),
   );
@@ -61,23 +67,23 @@ void registerBiometricModule(GetIt getIt) {
   // =========================================================================
   // 3. USE CASES (Dominio)
   // =========================================================================
-  // Se registran como Factories ya que suelen ser unidades de trabajo independientes.
 
   getIt.registerFactory<AuthenticateBiometricUseCase>(
     () => AuthenticateWithBiometricsUseCaseImpl(
-      repository: getIt<BiometricAuthPort>(),
+      biometricAuthPort: getIt<BiometricAuthPort>(),
+      credentialStoragePort: getIt<CredentialStoragePort>(),
     ),
   );
 
   getIt.registerFactory<SaveBiometricCredentialsUseCase>(
     () => SaveBiometricCredentialsUseCaseImpl(
-      repository: getIt<BiometricAuthPort>(),
+      credentialStoragePort: getIt<CredentialStoragePort>(),
     ),
   );
 
   getIt.registerFactory<ClearBiometricCredentialsUseCase>(
     () => ClearBiometricCredentialsUseCaseImpl(
-      repository: getIt<BiometricAuthPort>(),
+      credentialStoragePort: getIt<CredentialStoragePort>(),
     ),
   );
 
@@ -88,7 +94,6 @@ void registerBiometricModule(GetIt getIt) {
   /// Bloc de Autenticación Biométrica
   getIt.registerFactory<BiometricAuthBloc>(
     () => BiometricAuthBloc(
-      // Inyección de los Casos de Uso del Dominio
       authenticateUseCase: getIt<AuthenticateBiometricUseCase>(),
       saveCredentialsUseCase: getIt<SaveBiometricCredentialsUseCase>(),
       clearCredentialsUseCase: getIt<ClearBiometricCredentialsUseCase>(),
