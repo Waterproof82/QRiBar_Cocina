@@ -52,6 +52,10 @@ app.*.map.json
 AndroidKeyStore.jks
 key.properties
 
+# Environment variables (contains secrets)
+.env
+*.env.local
+
 # Localizations Auto-Generated
 lib/app/l10n
 
