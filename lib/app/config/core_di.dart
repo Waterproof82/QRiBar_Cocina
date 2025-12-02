@@ -40,7 +40,7 @@ import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 // --- Dependencias Inter-Módulos (Solo Contratos) ---
-import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit_impl.dart';
 import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_use_case_impl.dart';
@@ -174,7 +174,7 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerFactory<AuthBloc>(
     () => AuthBloc(
       listenerBloc: getIt<ListenerBloc>(),
-      authenticateBiometricUseCase: getIt<AuthenticateBiometricUseCase>(),
+      credentialsUseCase: getIt<CredentialsUseCase>(),
       onboardingCubit: getIt<OnboardingCubit>(),
     ),
   );

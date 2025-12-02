@@ -17,10 +17,8 @@ import 'package:qribar_cocina/features/biometric/domain/ports/credential_storage
 // --- Use Cases ---
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case_impl.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/clear_biometric_credentials_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/clear_biometric_credentials_use_case_impl.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/save_biometric_credentials_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/save_biometric_credentials_use_case_impl.dart';
+import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case_impl.dart';
 // --- Presentación (Blocs/Cubits) ---
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
 // --- Dependencias Inter-Módulos (Solo Contratos) ---
@@ -69,20 +67,13 @@ void registerBiometricModule(GetIt getIt) {
   // =========================================================================
 
   getIt.registerFactory<AuthenticateBiometricUseCase>(
-    () => AuthenticateWithBiometricsUseCaseImpl(
+    () => AuthenticateBiometricUseCaseImpl(
       biometricAuthPort: getIt<BiometricAuthPort>(),
-      credentialStoragePort: getIt<CredentialStoragePort>(),
     ),
   );
 
-  getIt.registerFactory<SaveBiometricCredentialsUseCase>(
-    () => SaveBiometricCredentialsUseCaseImpl(
-      credentialStoragePort: getIt<CredentialStoragePort>(),
-    ),
-  );
-
-  getIt.registerFactory<ClearBiometricCredentialsUseCase>(
-    () => ClearBiometricCredentialsUseCaseImpl(
+  getIt.registerFactory<CredentialsUseCase>(
+    () => CredentialsUseCaseImpl(
       credentialStoragePort: getIt<CredentialStoragePort>(),
     ),
   );
@@ -95,8 +86,7 @@ void registerBiometricModule(GetIt getIt) {
   getIt.registerFactory<BiometricAuthBloc>(
     () => BiometricAuthBloc(
       authenticateUseCase: getIt<AuthenticateBiometricUseCase>(),
-      saveCredentialsUseCase: getIt<SaveBiometricCredentialsUseCase>(),
-      clearCredentialsUseCase: getIt<ClearBiometricCredentialsUseCase>(),
+      credentialsUseCase: getIt<CredentialsUseCase>(),
     ),
   );
 }

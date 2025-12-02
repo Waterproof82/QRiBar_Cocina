@@ -3,24 +3,20 @@ import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/clear_biometric_credentials_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/save_biometric_credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_event.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_state.dart';
 
 final class BiometricAuthBloc
     extends Bloc<BiometricAuthEvent, BiometricAuthState> {
   final AuthenticateBiometricUseCase _authenticateUseCase;
-  final SaveBiometricCredentialsUseCase _saveCredentialsUseCase;
-  final ClearBiometricCredentialsUseCase _clearCredentialsUseCase;
+  final CredentialsUseCase _credentialsUseCase;
 
   BiometricAuthBloc({
     required AuthenticateBiometricUseCase authenticateUseCase,
-    required SaveBiometricCredentialsUseCase saveCredentialsUseCase,
-    required ClearBiometricCredentialsUseCase clearCredentialsUseCase,
+    required CredentialsUseCase credentialsUseCase,
   }) : _authenticateUseCase = authenticateUseCase,
-       _saveCredentialsUseCase = saveCredentialsUseCase,
-       _clearCredentialsUseCase = clearCredentialsUseCase,
+       _credentialsUseCase = credentialsUseCase,
        super(const BiometricAuthState.initial()) {
     on<CheckAvailabilityAndCredentials>(_onCheckAvailabilityAndCredentials);
     on<PromptForSetup>(_onPromptForSetup);
@@ -37,7 +33,7 @@ final class BiometricAuthBloc
 
     try {
       final canAuthResult = await _authenticateUseCase.callCanAuthenticate();
-      final hasCredsResult = await _authenticateUseCase.hasStoredCredentials();
+      final hasCredsResult = await _credentialsUseCase.hasStoredCredentials();
 
       final canAuthenticate = canAuthResult.when(
         success: (data) => data,
@@ -120,7 +116,7 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final result = await _saveCredentialsUseCase(
+      final result = await _credentialsUseCase.saveCredentials(
         email: event.email,
         password: event.password,
       );
@@ -147,7 +143,7 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final result = await _clearCredentialsUseCase();
+      final result = await _credentialsUseCase.clearCredentials();
       result.when(
         success: (_) => add(const CheckAvailabilityAndCredentials()),
         failure: (err) => emit(BiometricAuthState.error(error: err)),
