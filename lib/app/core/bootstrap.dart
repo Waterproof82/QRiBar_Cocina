@@ -89,8 +89,8 @@ Future<Result<void>> bootstrap(FutureOr<Widget> Function() builder) async {
         options.profilesSampleRate = Env.isProduction ? 0.2 : 1.0;
         // Capture failed HTTP requests
         options.enableAutoPerformanceTracing = true;
-        // Debug mode (disable in production)
-        options.debug = Env.isDevelopment;
+        // Debug mode - disabled to reduce console noise
+        options.debug = false;
         // Send default PII (like user IP) - adjust based on privacy needs
         options.sendDefaultPii = false;
         // Set the app release version
