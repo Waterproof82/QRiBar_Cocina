@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:local_auth_android/local_auth_android.dart';
+import 'package:qribar_cocina/features/biometric/domain/value_objects/value_objects.dart';
 
 part 'biometric_auth_event.freezed.dart';
 
@@ -12,7 +12,7 @@ sealed class BiometricAuthEvent with _$BiometricAuthEvent {
   /// Event to perform biometric authentication and then log in (e.g., from splash)
   const factory BiometricAuthEvent.authenticateAndLogin({
     required String localizedReason,
-    required AndroidAuthMessages androidAuthMessages,
+    required BiometricAuthMessages messages,
   }) = AuthenticateAndLogin;
 
   /// Event to tell the UI to prompt the user to enable biometric login

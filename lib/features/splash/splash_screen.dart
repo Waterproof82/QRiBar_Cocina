@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:local_auth_android/local_auth_android.dart';
 import 'package:qribar_cocina/app/enums/app_route_enum.dart';
 import 'package:qribar_cocina/app/enums/svg_enum.dart';
 import 'package:qribar_cocina/app/extensions/app_route_extension.dart';
 import 'package:qribar_cocina/app/l10n/app_localizations.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_event.dart';
+import 'package:qribar_cocina/features/biometric/domain/value_objects/value_objects.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_event.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_state.dart';
@@ -79,11 +79,19 @@ final class SplashState extends State<Splash>
                   context.read<BiometricAuthBloc>().add(
                     AuthenticateAndLogin(
                       localizedReason: l10n.localizedReasonBiometricLogin,
-
-                      androidAuthMessages: AndroidAuthMessages(
+                      messages: BiometricAuthMessages(
                         signInTitle: l10n.signInTitle,
                         cancelButton: l10n.cancelButton,
                         biometricHint: l10n.biometricHint,
+                        biometricNotRecognized: l10n.biometricNotRecognized,
+                        biometricRequiredTitle: l10n.biometricRequiredTitle,
+                        biometricSuccess: l10n.biometricSuccess,
+                        deviceCredentialsRequiredTitle:
+                            l10n.deviceCredentialsRequiredTitle,
+                        deviceCredentialsSetupDescription:
+                            l10n.deviceCredentialsSetupDescription,
+                        goToSettingsButton: l10n.goToSettingsButton,
+                        goToSettingsDescription: l10n.goToSettingsDescription,
                       ),
                     ),
                   );

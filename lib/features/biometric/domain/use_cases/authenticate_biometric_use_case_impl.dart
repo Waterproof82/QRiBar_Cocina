@@ -1,39 +1,31 @@
-import 'package:local_auth_android/local_auth_android.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/domain/ports/biometric_auth_port.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/value_objects/value_objects.dart';
 
-/// Concrete implementation of [AuthenticateBiometricUseCase].
-final class AuthenticateWithBiometricsUseCaseImpl
+/// Implementación de [AuthenticateBiometricUseCase].
+/// Segregado - solo usa BiometricAuthPort (SRP).
+final class AuthenticateBiometricUseCaseImpl
     implements AuthenticateBiometricUseCase {
-  final BiometricAuthPort _repository;
+  final BiometricAuthPort _biometricAuthPort;
 
-  AuthenticateWithBiometricsUseCaseImpl({required BiometricAuthPort repository})
-    : _repository = repository;
+  AuthenticateBiometricUseCaseImpl({
+    required BiometricAuthPort biometricAuthPort,
+  }) : _biometricAuthPort = biometricAuthPort;
 
   @override
   Future<Result<bool>> callCanAuthenticate() {
-    return _repository.canAuthenticateWithBiometrics();
+    return _biometricAuthPort.canAuthenticateWithBiometrics();
   }
 
   @override
   Future<Result<void>> callAuthenticateAndLogin({
     required String localizedReason,
-    required AndroidAuthMessages androidAuthMessages,
+    required BiometricAuthMessages messages,
   }) {
-    return _repository.authenticateAndLogin(
+    return _biometricAuthPort.authenticateAndLogin(
       localizedReason: localizedReason,
-      androidAuthMessages: androidAuthMessages,
+      messages: messages,
     );
-  }
-
-  @override
-  Future<Result<bool>> hasStoredCredentials() {
-    return _repository.hasStoredCredentials();
-  }
-
-  @override
-  Future<Result<String>> getStoredEmail() {
-    return _repository.getStoredEmail();
   }
 }
