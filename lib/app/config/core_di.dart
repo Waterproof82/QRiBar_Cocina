@@ -4,6 +4,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
+import 'package:qribar_cocina/data/adapters/local/first_time_preferences_adapter.dart';
 import 'package:qribar_cocina/data/adapters/remote/listener_adapter.dart';
 // --- Contratos y DataSources ---
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
@@ -43,6 +44,7 @@ import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit_impl.dart';
+import 'package:qribar_cocina/features/onboarding/domain/ports/first_time_preferences_port.dart';
 import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_use_case_impl.dart';
 import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_usecase.dart';
 
@@ -91,13 +93,20 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerLazySingleton<EventSourcePort>(() => listenerAdapter);
   getIt.registerLazySingleton<PedidoCommandPort>(() => listenerAdapter);
 
+  // Registramos el adapter de preferencias de primera vez
+  getIt.registerLazySingleton<FirstTimePreferencesPort>(
+    () => FirstTimePreferencesAdapter(
+      preferences: getIt<PreferencesLocalDataSourceContract>(),
+    ),
+  );
+
   // =========================================================================
   // 3. USE CASES (Dominio / Casos de Uso)
   // =========================================================================
 
-  getIt.registerLazySingleton(
+  getIt.registerLazySingleton<FirstTimeUseCase>(
     () => FirstTimeUseCaseImpl(
-      preferences: getIt<PreferencesLocalDataSourceContract>(),
+      preferencesPort: getIt<FirstTimePreferencesPort>(),
     ),
   );
 
