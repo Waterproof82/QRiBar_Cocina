@@ -7,7 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_state.dart';
 import 'package:qribar_cocina/app/localization/widgets/language_dropdown.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_state.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_event.dart';
@@ -23,7 +23,7 @@ import '../../helpers/pump_app.dart';
 
 // Mocks
 class MockLocalizationDataSource extends Mock
-    implements LocalizationLocalDataSourceContract {}
+    implements LocalizationLocalDataSource {}
 
 class MockLanguageCubit extends MockCubit<LanguageState>
     implements LanguageCubit {}
@@ -75,18 +75,16 @@ void main() {
 
     // Register GetIt dependencies
     final getIt = GetIt.instance;
-    if (getIt.isRegistered<LocalizationLocalDataSourceContract>()) {
-      getIt.unregister<LocalizationLocalDataSourceContract>();
+    if (getIt.isRegistered<LocalizationLocalDataSource>()) {
+      getIt.unregister<LocalizationLocalDataSource>();
     }
-    getIt.registerSingleton<LocalizationLocalDataSourceContract>(
-      mockLocalization,
-    );
+    getIt.registerSingleton<LocalizationLocalDataSource>(mockLocalization);
   });
 
   tearDown(() {
     final getIt = GetIt.instance;
-    if (getIt.isRegistered<LocalizationLocalDataSourceContract>()) {
-      getIt.unregister<LocalizationLocalDataSourceContract>();
+    if (getIt.isRegistered<LocalizationLocalDataSource>()) {
+      getIt.unregister<LocalizationLocalDataSource>();
     }
   });
 

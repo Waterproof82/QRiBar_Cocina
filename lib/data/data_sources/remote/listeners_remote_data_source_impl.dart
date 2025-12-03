@@ -13,7 +13,7 @@ import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
+import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/mappers/category_firebase_mapper.dart';
 import 'package:qribar_cocina/data/data_sources/remote/mappers/firebase_data_cleaner.dart';
 import 'package:qribar_cocina/data/data_sources/remote/mappers/order_firebase_mapper.dart';
@@ -32,8 +32,7 @@ import 'package:qribar_cocina/data/dtos/firebase_change_dto.dart';
 /// - SRP: Solo orquesta, no transforma datos
 /// - DIP: Depende de abstracciones (Mappers, Factories)
 /// - DRY: Reutiliza CachedFirebaseStreamFactory
-final class ListenersRemoteDataSourceImpl
-    implements ListenersRemoteDataSourceContract {
+final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
   ListenersRemoteDataSourceImpl({required FirebaseDatabase database})
     : _database = database,
       _cleaner = const FirebaseDataCleaner(),

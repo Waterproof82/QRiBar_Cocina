@@ -1,80 +1,79 @@
-// lib/app/config/di_features/biometric_di.dart
+// lib/app/config/biometric_di.dart
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
-// --- Adapters ---
-import 'package:qribar_cocina/features/biometric/data/adapters/biometric_auth_adapter.dart';
-import 'package:qribar_cocina/features/biometric/data/adapters/credential_storage_adapter.dart';
 // --- Data Sources ---
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source_impl.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source_impl.dart';
-// --- Ports ---
-import 'package:qribar_cocina/features/biometric/domain/ports/biometric_auth_port.dart';
-import 'package:qribar_cocina/features/biometric/domain/ports/credential_storage_port.dart';
+// --- Repositories ---
+import 'package:qribar_cocina/features/biometric/data/repositories/biometric_auth_repository_impl.dart';
+import 'package:qribar_cocina/features/biometric/data/repositories/credential_storage_repository_impl.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 // --- Use Cases ---
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case_impl.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case_impl.dart';
-// --- Presentación (Blocs/Cubits) ---
+// --- Presentation (Blocs/Cubits) ---
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
-// --- Dependencias Inter-Módulos (Solo Contratos) ---
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
+// --- Inter-Module Dependencies (Contracts Only) ---
+import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
 
-/// Función que registra las dependencias específicas del Módulo de Autenticación Biométrica.
+/// Registers dependencies for the Biometric Authentication Module.
 void registerBiometricModule(GetIt getIt) {
   // =========================================================================
   // 1. DATA SOURCES
   // =========================================================================
 
-  /// Data Source de Almacenamiento Seguro (Secure Storage)
+  /// Secure Storage Data Source
   getIt.registerLazySingleton<SecureCredentialStorageDataSource>(
     () => SecureCredentialStorageDataSourceImpl(
       secureStorage: getIt<FlutterSecureStorage>(),
     ),
   );
 
-  /// Data Source de Autenticación Biométrica (Local Auth)
+  /// Biometric Authentication Data Source (Local Auth)
   getIt.registerLazySingleton<BiometricAuthDataSource>(
     () => BiometricAuthDataSourceImpl(auth: getIt<LocalAuthentication>()),
   );
 
   // =========================================================================
-  // 2. ADAPTERS (Implementan Ports del Dominio) - ISP Segregados
+  // 2. REPOSITORIES (Implement Domain Contracts) - ISP Segregated
   // =========================================================================
 
-  /// 💾 Adapter de Almacenamiento de Credenciales
-  getIt.registerLazySingleton<CredentialStoragePort>(
-    () => CredentialStorageAdapter(
+  /// 💾 Credential Storage Repository
+  getIt.registerLazySingleton<CredentialStorageRepository>(
+    () => CredentialStorageRepositoryImpl(
       secureStorageDataSource: getIt<SecureCredentialStorageDataSource>(),
     ),
   );
 
-  /// 🔐 Adapter de Autenticación Biométrica
-  getIt.registerLazySingleton<BiometricAuthPort>(
-    () => BiometricAuthAdapter(
+  /// 🔐 Biometric Authentication Repository
+  getIt.registerLazySingleton<BiometricAuthRepository>(
+    () => BiometricAuthRepositoryImpl(
       biometricDataSource: getIt<BiometricAuthDataSource>(),
-      credentialStorage: getIt<CredentialStoragePort>(),
-      loginUseCase: getIt<LoginUseCase>(),
+      credentialStorage: getIt<CredentialStorageRepository>(),
+      loginUserUseCase: getIt<LoginUserUseCase>(),
     ),
   );
 
   // =========================================================================
-  // 3. USE CASES (Dominio)
+  // 3. USE CASES (Domain)
   // =========================================================================
 
   getIt.registerFactory<AuthenticateBiometricUseCase>(
     () => AuthenticateBiometricUseCaseImpl(
-      biometricAuthPort: getIt<BiometricAuthPort>(),
+      biometricAuthRepository: getIt<BiometricAuthRepository>(),
     ),
   );
 
   getIt.registerFactory<CredentialsUseCase>(
     () => CredentialsUseCaseImpl(
-      credentialStoragePort: getIt<CredentialStoragePort>(),
+      credentialStorageRepository: getIt<CredentialStorageRepository>(),
     ),
   );
 
@@ -82,7 +81,7 @@ void registerBiometricModule(GetIt getIt) {
   // 4. PRESENTATION (BLOCS/CUBITS)
   // =========================================================================
 
-  /// Bloc de Autenticación Biométrica
+  /// Biometric Authentication Bloc
   getIt.registerFactory<BiometricAuthBloc>(
     () => BiometricAuthBloc(
       authenticateUseCase: getIt<AuthenticateBiometricUseCase>(),

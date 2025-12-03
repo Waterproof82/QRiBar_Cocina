@@ -3,22 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_state.dart';
 
 // Mocks
-class MockLoginUseCase extends Mock implements LoginUseCase {}
+class MockLoginUserUseCase extends Mock implements LoginUserUseCase {}
 
 void main() {
-  late MockLoginUseCase mockLoginUseCase;
+  late MockLoginUserUseCase mockLoginUserUseCase;
   late LoginFormBloc bloc;
 
   setUp(() {
-    mockLoginUseCase = MockLoginUseCase();
+    mockLoginUserUseCase = MockLoginUserUseCase();
 
-    bloc = LoginFormBloc(loginUseCase: mockLoginUseCase);
+    bloc = LoginFormBloc(loginUserUseCase: mockLoginUserUseCase);
   });
 
   tearDown(() {
@@ -40,7 +40,7 @@ void main() {
     'emite estados loading y authenticated cuando loginUseCase es exitoso',
     build: () {
       when(
-        () => mockLoginUseCase(
+        () => mockLoginUserUseCase(
           email: any(named: 'email'),
           password: any(named: 'password'),
         ),
@@ -60,7 +60,8 @@ void main() {
     ],
     verify: (_) {
       verify(
-        () => mockLoginUseCase(email: 'test@example.com', password: '123456'),
+        () =>
+            mockLoginUserUseCase(email: 'test@example.com', password: '123456'),
       ).called(1);
     },
   );
@@ -69,7 +70,7 @@ void main() {
     'emite estados loading y error cuando loginUseCase falla',
     build: () {
       when(
-        () => mockLoginUseCase(
+        () => mockLoginUserUseCase(
           email: any(named: 'email'),
           password: any(named: 'password'),
         ),
@@ -91,7 +92,8 @@ void main() {
     ],
     verify: (_) {
       verify(
-        () => mockLoginUseCase(email: 'fail@example.com', password: 'wrong'),
+        () =>
+            mockLoginUserUseCase(email: 'fail@example.com', password: 'wrong'),
       ).called(1);
     },
   );

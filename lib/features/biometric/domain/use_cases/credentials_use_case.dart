@@ -1,7 +1,7 @@
 import 'package:qribar_cocina/app/types/result.dart';
 
-/// Use Case para gestión de credenciales biométricas.
-/// Responsabilidad única: operaciones CRUD sobre credenciales almacenadas.
+/// Use Case interface for biometric credential management.
+/// Single responsibility: CRUD operations on stored credentials.
 abstract interface class CredentialsUseCase {
   /// Verifica si hay credenciales almacenadas.
   Future<Result<bool>> hasStoredCredentials();

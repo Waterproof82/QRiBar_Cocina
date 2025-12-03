@@ -1,7 +1,7 @@
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 
-abstract class BiometricAuthDataSource {
+abstract interface class BiometricAuthDataSource {
   /// Checks if the device supports biometric authentication and if biometrics are enrolled.
   Future<Result<bool>> canAuthenticate();
 

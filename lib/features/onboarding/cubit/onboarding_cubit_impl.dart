@@ -2,13 +2,13 @@ import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_state.dart';
-import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_usecase.dart';
+import 'package:qribar_cocina/features/onboarding/domain/use_cases/first_time_use_case.dart';
 
-/// Implementación concreta del [OnboardingCubit].
+/// Concrete implementation of [OnboardingCubit].
 ///
-/// Maneja el estado de onboarding y asegura consistencia entre memoria y almacenamiento local.
-/// - Usa caché en memoria para evitar lecturas repetidas.
-/// - Solo permite ejecutar `setFirstTime()` una vez y actualiza el caché inmediatamente.
+/// Handles onboarding state and ensures consistency between memory and local storage.
+/// - Uses in-memory cache to avoid repeated reads.
+/// - Only allows executing `setFirstTime()` once and updates cache immediately.
 final class OnboardingCubitImpl extends OnboardingCubit {
   OnboardingCubitImpl({required FirstTimeUseCase firstTimeUseCase})
     : _firstTimeUseCase = firstTimeUseCase,

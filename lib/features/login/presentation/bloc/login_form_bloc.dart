@@ -2,15 +2,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_state.dart';
 
 final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
-  final LoginUseCase _loginUseCase;
+  final LoginUserUseCase _loginUserUseCase;
 
-  LoginFormBloc({required LoginUseCase loginUseCase})
-    : _loginUseCase = loginUseCase,
+  LoginFormBloc({required LoginUserUseCase loginUserUseCase})
+    : _loginUserUseCase = loginUserUseCase,
       super(const LoginFormState.initial()) {
     on<EmailChanged>(_onEmailChanged);
     on<LoginSubmitted>(_handleLogin);
@@ -27,7 +27,7 @@ final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
     emit(const LoginFormState.loading());
 
     try {
-      final result = await _loginUseCase(
+      final result = await _loginUserUseCase(
         email: event.email,
         password: event.password,
       );

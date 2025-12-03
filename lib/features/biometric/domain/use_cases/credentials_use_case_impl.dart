@@ -1,23 +1,24 @@
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/biometric/domain/ports/credential_storage_port.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
 
-/// Implementación de [CredentialsUseCase].
-/// Delega todas las operaciones al CredentialStoragePort.
+/// Implementation of [CredentialsUseCase].
+/// Delegates all operations to CredentialStorageRepository.
 final class CredentialsUseCaseImpl implements CredentialsUseCase {
-  final CredentialStoragePort _credentialStoragePort;
+  final CredentialStorageRepository _credentialStorageRepository;
 
-  CredentialsUseCaseImpl({required CredentialStoragePort credentialStoragePort})
-    : _credentialStoragePort = credentialStoragePort;
+  CredentialsUseCaseImpl({
+    required CredentialStorageRepository credentialStorageRepository,
+  }) : _credentialStorageRepository = credentialStorageRepository;
 
   @override
   Future<Result<bool>> hasStoredCredentials() {
-    return _credentialStoragePort.hasStoredCredentials();
+    return _credentialStorageRepository.hasStoredCredentials();
   }
 
   @override
   Future<Result<String>> getStoredEmail() {
-    return _credentialStoragePort.getStoredEmail();
+    return _credentialStorageRepository.getStoredEmail();
   }
 
   @override
@@ -25,7 +26,7 @@ final class CredentialsUseCaseImpl implements CredentialsUseCase {
     required String email,
     required String password,
   }) {
-    return _credentialStoragePort.saveCredentials(
+    return _credentialStorageRepository.saveCredentials(
       email: email,
       password: password,
     );
@@ -33,6 +34,6 @@ final class CredentialsUseCaseImpl implements CredentialsUseCase {
 
   @override
   Future<Result<void>> clearCredentials() {
-    return _credentialStoragePort.clearCredentials();
+    return _credentialStorageRepository.clearCredentials();
   }
 }

@@ -6,13 +6,13 @@ import 'package:qribar_cocina/app/localization/app_language_enum.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
 import 'package:qribar_cocina/app/localization/widgets/language_dropdown.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 
 import '../../../../helpers/pump_app.dart';
 
 // Mock
 class MockLocalizationDataSource extends Mock
-    implements LocalizationLocalDataSourceContract {}
+    implements LocalizationLocalDataSource {}
 
 void main() {
   late MockLocalizationDataSource mockLocalization;
@@ -35,7 +35,7 @@ void main() {
     await tester.pumpApp(
       const LanguageDropdown(languages: [AppLanguage.en, AppLanguage.es]),
       repositories: [
-        RepositoryProvider<LocalizationLocalDataSourceContract>.value(
+        RepositoryProvider<LocalizationLocalDataSource>.value(
           value: mockLocalization,
         ),
       ],
