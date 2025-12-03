@@ -3,6 +3,7 @@
 import 'package:get_it/get_it.dart';
 // --- Data Sources ---
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_writer.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_impl.dart';
 // --- Repositories ---
@@ -23,6 +24,9 @@ void registerLoginModule(GetIt getIt) {
     AuthRemoteDataSourceImpl.new,
   );
 
+  // IdBarWriter interface for login (DIP)
+  getIt.registerLazySingleton<IdBarWriter>(() => IdBarDataSource.instance);
+
   // =========================================================================
   // 2. REPOSITORIES (Implementan contratos del Dominio)
   // =========================================================================
@@ -31,7 +35,7 @@ void registerLoginModule(GetIt getIt) {
   getIt.registerLazySingleton<LoginRepository>(
     () => LoginRepositoryImpl(
       getIt<AuthRemoteDataSource>(),
-      getIt<IdBarDataSource>(),
+      getIt<IdBarWriter>(),
     ),
   );
 

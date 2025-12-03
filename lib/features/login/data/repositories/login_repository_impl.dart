@@ -3,7 +3,7 @@ import 'package:qribar_cocina/app/extensions/string_casing_extension.dart';
 import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_writer.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source.dart';
 import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 
@@ -16,13 +16,13 @@ final class LoginRepositoryImpl implements LoginRepository {
   final AuthRemoteDataSource _authDataSource;
 
   /// The local data source for managing the bar ID.
-  final IdBarDataSource _idBarDataSource;
+  final IdBarWriter _idBarWriter;
 
   /// Creates an instance of [LoginRepositoryImpl].
   ///
   /// Requires an [AuthRemoteDataSource] for authentication
-  /// and an [IdBarDataSource] for local bar ID management.
-  LoginRepositoryImpl(this._authDataSource, this._idBarDataSource);
+  /// and an [IdBarWriter] for local bar ID management.
+  LoginRepositoryImpl(this._authDataSource, this._idBarWriter);
 
   @override
   /// Attempts to log in a user with the provided [email] and [password].
@@ -43,7 +43,7 @@ final class LoginRepositoryImpl implements LoginRepository {
       // Extract username from email and convert to title case.
       final String userName = email.split('@').first.toTitleCase();
       // Set the obtained username as the bar ID.
-      _idBarDataSource.setIdBar(userName);
+      _idBarWriter.setIdBar(userName);
 
       return const Result.success(null);
     } on FirebaseAuthException catch (error) {

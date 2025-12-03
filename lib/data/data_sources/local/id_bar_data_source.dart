@@ -1,10 +1,15 @@
+import 'package:qribar_cocina/data/data_sources/local/id_bar_reader.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_writer.dart';
+
 /// A final class implementing the Singleton pattern to manage a single,
 /// application-wide ID for a bar or similar entity.
 ///
 /// This class ensures that only one instance of `IdBarDataSource` exists
 /// throughout the application, providing a centralized point to set and retrieve
 /// the bar's ID.
-final class IdBarDataSource {
+///
+/// Implements [IdBarReader] and [IdBarWriter] to allow dependency injection following DIP.
+final class IdBarDataSource implements IdBarReader, IdBarWriter {
   IdBarDataSource._();
 
   /// The single, static instance of [IdBarDataSource].
@@ -33,6 +38,7 @@ final class IdBarDataSource {
   /// Sets the bar's ID to a new value.
   ///
   /// This method updates the internal `_idBar` field.
+  @override
   void setIdBar(String newIdBar) {
     _idBar = newIdBar;
   }

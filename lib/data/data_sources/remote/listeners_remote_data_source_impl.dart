@@ -11,7 +11,7 @@ import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_reader.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/mappers/category_firebase_mapper.dart';
 import 'package:qribar_cocina/data/data_sources/remote/mappers/firebase_data_cleaner.dart';
@@ -32,10 +32,13 @@ import 'package:qribar_cocina/data/dtos/firebase_change_dto.dart';
 /// - DIP: Depende de abstracciones (Mappers, Factories)
 /// - DRY: Reutiliza CachedFirebaseStreamFactory
 final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
-  ListenersRemoteDataSourceImpl({required FirebaseDatabase database})
-    : _database = database,
-      _cleaner = const FirebaseDataCleaner(),
-      _streamFactory = CachedFirebaseStreamFactory() {
+  ListenersRemoteDataSourceImpl({
+    required FirebaseDatabase database,
+    required IdBarReader idBarReader,
+  }) : _database = database,
+       _idBarReader = idBarReader,
+       _cleaner = const FirebaseDataCleaner(),
+       _streamFactory = CachedFirebaseStreamFactory() {
     // Inicializa los mappers con el cleaner compartido
     _productMapper = ProductFirebaseMapper(cleaner: _cleaner);
     _categoryMapper = CategoryFirebaseMapper(cleaner: _cleaner);
@@ -44,6 +47,7 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
   }
 
   final FirebaseDatabase _database;
+  final IdBarReader _idBarReader;
 
   // --- DEPENDENCIAS (Inyectadas o creadas) ---
   final FirebaseDataCleaner _cleaner;
@@ -56,10 +60,10 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
 
   // --- PATH HELPER ---
   String get _idBar {
-    if (!IdBarDataSource.instance.hasIdBar) {
+    if (!_idBarReader.hasIdBar) {
       throw StateError('idBar no inicializado en ListenersRemoteDataSource');
     }
-    return IdBarDataSource.instance.idBar;
+    return _idBarReader.idBar;
   }
 
   // ===========================================================================

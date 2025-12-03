@@ -13,7 +13,7 @@ import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 // Data Sources - Segregated Interfaces (ISP)
-import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_reader.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
 // DTOs
 import 'package:qribar_cocina/data/dtos/firebase_change_dto.dart';
@@ -52,12 +52,14 @@ final class ListenerRepositoryImpl
     required OrderCommands orderCommands,
     required DataSourceLifecycle lifecycle,
     required DomainEventMapper eventMapper,
+    required IdBarReader idBarReader,
     FirebaseDataNormalizer? normalizer,
   }) : _staticStreams = staticStreams,
        _dynamicStreams = dynamicStreams,
        _orderCommands = orderCommands,
        _lifecycle = lifecycle,
        _eventMapper = eventMapper,
+       _idBarReader = idBarReader,
        _normalizer = normalizer ?? const FirebaseDataNormalizer();
 
   // --- SEGREGATED DEPENDENCIES (ISP) ---
@@ -66,6 +68,7 @@ final class ListenerRepositoryImpl
   final OrderCommands _orderCommands;
   final DataSourceLifecycle _lifecycle;
   final DomainEventMapper _eventMapper;
+  final IdBarReader _idBarReader;
   final FirebaseDataNormalizer _normalizer;
 
   // --- INTERNAL STATE ---
@@ -87,7 +90,7 @@ final class ListenerRepositoryImpl
 
   @override
   Future<Result<void>> initializeListeners() async {
-    if (!IdBarDataSource.instance.hasIdBar) {
+    if (!_idBarReader.hasIdBar) {
       return const Result.failure(error: RepositoryError.authExpired());
     }
 

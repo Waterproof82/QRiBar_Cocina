@@ -4,6 +4,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 // --- Contracts and DataSources ---
+import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source_impl.dart';
 import 'package:qribar_cocina/data/data_sources/local/preferences_local_data_source.dart';
@@ -53,7 +54,10 @@ void registerCoreModule(GetIt getIt) {
 
   /// Remote Listener (Firebase) - Concrete implementation
   getIt.registerLazySingleton<ListenersRemoteDataSource>(
-    () => ListenersRemoteDataSourceImpl(database: getIt<FirebaseDatabase>()),
+    () => ListenersRemoteDataSourceImpl(
+      database: getIt<FirebaseDatabase>(),
+      idBarReader: IdBarDataSource.instance,
+    ),
   );
 
   /// Localization Local
@@ -84,6 +88,7 @@ void registerCoreModule(GetIt getIt) {
     orderCommands: dataSource, // OrderCommands
     lifecycle: dataSource, // DataSourceLifecycle
     eventMapper: getIt<DomainEventMapper>(),
+    idBarReader: IdBarDataSource.instance, // IdBarReader (DIP)
   );
 
   // Register the repository under its two domain contracts

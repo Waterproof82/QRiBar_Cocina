@@ -5,7 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/enums/estado_pedido_enum.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_reader.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
 import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
 import 'package:qribar_cocina/data/repositories/remote/listener_repository_impl.dart';
@@ -23,12 +23,15 @@ class MockDataSourceLifecycle extends Mock implements DataSourceLifecycle {}
 
 class MockDomainEventMapper extends Mock implements DomainEventMapper {}
 
+class MockIdBarReader extends Mock implements IdBarReader {}
+
 void main() {
   late MockStaticDataStreams mockStaticStreams;
   late MockDynamicDataStreams mockDynamicStreams;
   late MockOrderCommands mockOrderCommands;
   late MockDataSourceLifecycle mockLifecycle;
   late MockDomainEventMapper mockEventMapper;
+  late MockIdBarReader mockIdBarReader;
   late ListenerRepositoryImpl repository;
 
   setUp(() {
@@ -37,8 +40,11 @@ void main() {
     mockOrderCommands = MockOrderCommands();
     mockLifecycle = MockDataSourceLifecycle();
     mockEventMapper = MockDomainEventMapper();
+    mockIdBarReader = MockIdBarReader();
 
-    IdBarDataSource.instance.setIdBarForTest('test_id');
+    // Default: idBar is set
+    when(() => mockIdBarReader.hasIdBar).thenReturn(true);
+    when(() => mockIdBarReader.idBar).thenReturn('test_id');
 
     // Setup empty streams by default
     when(
@@ -63,6 +69,7 @@ void main() {
       orderCommands: mockOrderCommands,
       lifecycle: mockLifecycle,
       eventMapper: mockEventMapper,
+      idBarReader: mockIdBarReader,
     );
   });
 
@@ -88,14 +95,28 @@ void main() {
     test(
       'should return Result.failure when idBar is not initialized',
       () async {
-        IdBarDataSource.instance.clearIdBarForTest();
+        // Configure mock to simulate no idBar
+        when(() => mockIdBarReader.hasIdBar).thenReturn(false);
 
-        final result = await repository.initializeListeners();
+        // Create repository with the updated mock
+        final repoWithoutIdBar = ListenerRepositoryImpl(
+          staticStreams: mockStaticStreams,
+          dynamicStreams: mockDynamicStreams,
+          orderCommands: mockOrderCommands,
+          lifecycle: mockLifecycle,
+          eventMapper: mockEventMapper,
+          idBarReader: mockIdBarReader,
+        );
+
+        final result = await repoWithoutIdBar.initializeListeners();
 
         expect(result, isA<Failure<void>>());
         final failure = result as Failure<void>;
         expect(failure.error, isA<RepositoryError>());
         verifyNever(() => mockLifecycle.initializeListeners());
+
+        // Cleanup
+        await repoWithoutIdBar.dispose();
       },
     );
 
