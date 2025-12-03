@@ -8,9 +8,6 @@ import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remot
 // --- Repositories ---
 import 'package:qribar_cocina/features/login/data/repositories/login_repository_impl.dart';
 import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
-// --- Use Cases ---
-import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case_impl.dart';
 // --- Presentation (Blocs/Cubits) ---
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
 
@@ -39,23 +36,13 @@ void registerLoginModule(GetIt getIt) {
   );
 
   // =========================================================================
-  // 3. USE CASES (Dominio)
-  // =========================================================================
-
-  /// Caso de Uso de Login
-  // Se registra como LazySingleton ya que su instancia no debería cambiar.
-  getIt.registerLazySingleton<LoginUserUseCase>(
-    () => LoginUserUseCaseImpl(getIt<LoginRepository>()),
-  );
-
-  // =========================================================================
-  // 4. PRESENTATION (BLOCS/CUBITS)
+  // 3. PRESENTATION (BLOCS/CUBITS)
   // =========================================================================
 
   /// Bloc para manejar el estado del formulario de Login
   // Se registra como Factory, ya que los Blocs/Cubits deben ser instancias nuevas
   // en cada uso o para la capa de Presentación.
   getIt.registerFactory<LoginFormBloc>(
-    () => LoginFormBloc(loginUserUseCase: getIt<LoginUserUseCase>()),
+    () => LoginFormBloc(loginRepository: getIt<LoginRepository>()),
   );
 }

@@ -6,22 +6,22 @@ import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometr
 import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
 import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/biometric/domain/value_objects/value_objects.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 
 /// 🔐 Repository implementation for biometric authentication.
 /// Only handles authentication, delegates storage to CredentialStorageRepository (ISP).
 final class BiometricAuthRepositoryImpl implements BiometricAuthRepository {
   final BiometricAuthDataSource _biometricDataSource;
   final CredentialStorageRepository _credentialStorage;
-  final LoginUserUseCase _loginUserUseCase;
+  final LoginRepository _loginRepository;
 
   BiometricAuthRepositoryImpl({
     required BiometricAuthDataSource biometricDataSource,
     required CredentialStorageRepository credentialStorage,
-    required LoginUserUseCase loginUserUseCase,
+    required LoginRepository loginRepository,
   }) : _biometricDataSource = biometricDataSource,
        _credentialStorage = credentialStorage,
-       _loginUserUseCase = loginUserUseCase;
+       _loginRepository = loginRepository;
 
   @override
   Future<Result<bool>> canAuthenticateWithBiometrics() {
@@ -71,7 +71,7 @@ final class BiometricAuthRepositoryImpl implements BiometricAuthRepository {
 
                   return await passwordResult.when(
                     success: (password) async {
-                      return _loginUserUseCase(
+                      return _loginRepository.loginWithEmailAndPassword(
                         email: email,
                         password: password,
                       );

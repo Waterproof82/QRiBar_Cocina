@@ -41,12 +41,10 @@ import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
 // --- Inter-Module Dependencies (Contracts Only) ---
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit_impl.dart';
 import 'package:qribar_cocina/features/onboarding/domain/repositories/first_time_preferences_repository.dart';
-import 'package:qribar_cocina/features/onboarding/domain/use_cases/first_time_use_case.dart';
-import 'package:qribar_cocina/features/onboarding/domain/use_cases/first_time_use_case_impl.dart';
 
 /// Function that registers Core Module dependencies (general application).
 void registerCoreModule(GetIt getIt) {
@@ -106,12 +104,6 @@ void registerCoreModule(GetIt getIt) {
   // 3. USE CASES (Domain / Use Cases)
   // =========================================================================
 
-  getIt.registerLazySingleton<FirstTimeUseCase>(
-    () => FirstTimeUseCaseImpl(
-      preferencesRepository: getIt<FirstTimePreferencesRepository>(),
-    ),
-  );
-
   getIt.registerLazySingleton<FilterPedidosForCocinaUseCase>(
     () => FilterPedidosForCocinaUseCaseImpl(),
   );
@@ -134,7 +126,9 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerFactory(() => NavigationProvider());
 
   getIt.registerFactory<OnboardingCubit>(
-    () => OnboardingCubitImpl(firstTimeUseCase: getIt<FirstTimeUseCase>()),
+    () => OnboardingCubitImpl(
+      preferencesRepository: getIt<FirstTimePreferencesRepository>(),
+    ),
   );
 
   // ---------------------------------------------------------------------------
@@ -187,7 +181,7 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerFactory<AuthBloc>(
     () => AuthBloc(
       listenerBloc: getIt<ListenerBloc>(),
-      credentialsUseCase: getIt<CredentialsUseCase>(),
+      credentialStorageRepository: getIt<CredentialStorageRepository>(),
       onboardingCubit: getIt<OnboardingCubit>(),
     ),
   );

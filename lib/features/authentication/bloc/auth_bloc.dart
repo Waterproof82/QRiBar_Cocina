@@ -6,20 +6,20 @@ import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_state.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 
 final class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ListenerBloc _listenerBloc;
-  final CredentialsUseCase _credentialsUseCase;
+  final CredentialStorageRepository _credentialStorageRepository;
   final OnboardingCubit _onboardingCubit;
 
   AuthBloc({
     required ListenerBloc listenerBloc,
-    required CredentialsUseCase credentialsUseCase,
+    required CredentialStorageRepository credentialStorageRepository,
     required OnboardingCubit onboardingCubit,
   }) : _listenerBloc = listenerBloc,
-       _credentialsUseCase = credentialsUseCase,
+       _credentialStorageRepository = credentialStorageRepository,
        _onboardingCubit = onboardingCubit,
        super(const AuthState.initial()) {
     on<AuthEvent>(_onEvent);
@@ -108,7 +108,8 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     try {
-      final hasCredsResult = await _credentialsUseCase.hasStoredCredentials();
+      final hasCredsResult = await _credentialStorageRepository
+          .hasStoredCredentials();
 
       final hasStoredCredentials = hasCredsResult.when(
         success: (data) => data,

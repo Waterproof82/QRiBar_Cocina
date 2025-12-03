@@ -2,7 +2,7 @@ import 'package:qribar_cocina/app/types/errors/network_error.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_state.dart';
-import 'package:qribar_cocina/features/onboarding/domain/use_cases/first_time_use_case.dart';
+import 'package:qribar_cocina/features/onboarding/domain/repositories/first_time_preferences_repository.dart';
 
 /// Concrete implementation of [OnboardingCubit].
 ///
@@ -10,18 +10,19 @@ import 'package:qribar_cocina/features/onboarding/domain/use_cases/first_time_us
 /// - Uses in-memory cache to avoid repeated reads.
 /// - Only allows executing `setFirstTime()` once and updates cache immediately.
 final class OnboardingCubitImpl extends OnboardingCubit {
-  OnboardingCubitImpl({required FirstTimeUseCase firstTimeUseCase})
-    : _firstTimeUseCase = firstTimeUseCase,
-      super(const OnboardingState.initial());
+  OnboardingCubitImpl({
+    required FirstTimePreferencesRepository preferencesRepository,
+  }) : _preferencesRepository = preferencesRepository,
+       super(const OnboardingState.initial());
 
-  final FirstTimeUseCase _firstTimeUseCase;
+  final FirstTimePreferencesRepository _preferencesRepository;
   bool? _cachedFirstTime;
 
   @override
   Future<void> setFirstTime() async {
     try {
       if (_cachedFirstTime == null || _cachedFirstTime == true) {
-        await _firstTimeUseCase.setFirstTime();
+        await _preferencesRepository.markOnboardingComplete();
         _cachedFirstTime = false;
       }
     } catch (e) {
@@ -39,7 +40,7 @@ final class OnboardingCubitImpl extends OnboardingCubit {
   Future<bool> isFirstTime() async {
     if (_cachedFirstTime != null) return _cachedFirstTime!;
     try {
-      final value = await _firstTimeUseCase.isFirstTime();
+      final value = await _preferencesRepository.isFirstTime();
       _cachedFirstTime = value;
       return value;
     } catch (e) {
@@ -57,7 +58,7 @@ final class OnboardingCubitImpl extends OnboardingCubit {
   @override
   Future<void> resetOnLogout() async {
     try {
-      await _firstTimeUseCase.resetFirstTime();
+      await _preferencesRepository.resetFirstTime();
       _cachedFirstTime = true;
     } catch (e) {
       _cachedFirstTime = true;

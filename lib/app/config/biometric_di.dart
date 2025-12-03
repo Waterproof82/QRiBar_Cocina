@@ -13,15 +13,10 @@ import 'package:qribar_cocina/features/biometric/data/repositories/biometric_aut
 import 'package:qribar_cocina/features/biometric/data/repositories/credential_storage_repository_impl.dart';
 import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
 import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
-// --- Use Cases ---
-import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case_impl.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case_impl.dart';
 // --- Presentation (Blocs/Cubits) ---
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_bloc.dart';
 // --- Inter-Module Dependencies (Contracts Only) ---
-import 'package:qribar_cocina/features/login/domain/use_cases/login_user_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 
 /// Registers dependencies for the Biometric Authentication Module.
 void registerBiometricModule(GetIt getIt) {
@@ -57,35 +52,19 @@ void registerBiometricModule(GetIt getIt) {
     () => BiometricAuthRepositoryImpl(
       biometricDataSource: getIt<BiometricAuthDataSource>(),
       credentialStorage: getIt<CredentialStorageRepository>(),
-      loginUserUseCase: getIt<LoginUserUseCase>(),
+      loginRepository: getIt<LoginRepository>(),
     ),
   );
 
   // =========================================================================
-  // 3. USE CASES (Domain)
-  // =========================================================================
-
-  getIt.registerFactory<AuthenticateBiometricUseCase>(
-    () => AuthenticateBiometricUseCaseImpl(
-      biometricAuthRepository: getIt<BiometricAuthRepository>(),
-    ),
-  );
-
-  getIt.registerFactory<CredentialsUseCase>(
-    () => CredentialsUseCaseImpl(
-      credentialStorageRepository: getIt<CredentialStorageRepository>(),
-    ),
-  );
-
-  // =========================================================================
-  // 4. PRESENTATION (BLOCS/CUBITS)
+  // 3. PRESENTATION (BLOCS/CUBITS)
   // =========================================================================
 
   /// Biometric Authentication Bloc
   getIt.registerFactory<BiometricAuthBloc>(
     () => BiometricAuthBloc(
-      authenticateUseCase: getIt<AuthenticateBiometricUseCase>(),
-      credentialsUseCase: getIt<CredentialsUseCase>(),
+      biometricAuthRepository: getIt<BiometricAuthRepository>(),
+      credentialStorageRepository: getIt<CredentialStorageRepository>(),
     ),
   );
 }
