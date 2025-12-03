@@ -3,7 +3,7 @@ import 'dart:developer';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source.dart';
@@ -34,18 +34,10 @@ final class BiometricAuthDataSourceImpl implements BiometricAuthDataSource {
       return const Result.success(true);
     } on PlatformException catch (e) {
       log('PlatformException during canAuthenticate: ${e.code} - ${e.message}');
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     } catch (e) {
       log('Unexpected error during canAuthenticate: $e');
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 
@@ -67,18 +59,10 @@ final class BiometricAuthDataSourceImpl implements BiometricAuthDataSource {
       return Result.success(didAuthenticate);
     } on PlatformException catch (e) {
       log('PlatformException during authenticate: ${e.code} - ${e.message}');
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     } catch (e) {
       log('Unexpected error during authenticate: $e');
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 }

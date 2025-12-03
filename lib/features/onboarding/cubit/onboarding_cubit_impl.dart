@@ -1,5 +1,4 @@
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_state.dart';
 import 'package:qribar_cocina/features/onboarding/domain/repositories/first_time_preferences_repository.dart';
@@ -28,9 +27,7 @@ final class OnboardingCubitImpl extends OnboardingCubit {
     } catch (e) {
       emit(
         OnboardingState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -46,9 +43,7 @@ final class OnboardingCubitImpl extends OnboardingCubit {
     } catch (e) {
       emit(
         OnboardingState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
       return true;

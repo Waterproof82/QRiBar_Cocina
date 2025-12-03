@@ -5,8 +5,7 @@ import 'package:bloc/bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:qribar_cocina/app/config/di.dart';
 import 'package:qribar_cocina/app/config/env.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -117,8 +116,6 @@ Future<Result<void>> bootstrap(FutureOr<Widget> Function() builder) async {
     log('Error during app bootstrap: $e', stackTrace: stackTrace);
     // Report initialization errors to Sentry
     await Sentry.captureException(e, stackTrace: stackTrace);
-    return Result.failure(
-      error: RepositoryError.fromDataSourceError(NetworkError.fromException(e)),
-    );
+    return ErrorConverter.instance.toFailure(e);
   }
 }

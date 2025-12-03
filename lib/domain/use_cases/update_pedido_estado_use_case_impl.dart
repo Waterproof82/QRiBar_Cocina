@@ -31,7 +31,9 @@ final class UpdatePedidoEstadoUseCaseImpl implements UpdatePedidoEstadoUseCase {
     } on ArgumentError catch (e) {
       // 3. Domain validation error handling.
       return Result.failure(
-        error: RepositoryError.fromDataSourceError(e.message),
+        error: RepositoryError.badRequestListErrors([
+          e.message?.toString() ?? 'Invalid argument',
+        ]),
       );
     }
   }

@@ -1,4 +1,4 @@
-// data/mappers/contracts/order_event_mapper.dart
+// data/mappers/interfaces/order_event_mapper.dart
 
 import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
 import 'package:qribar_cocina/domain/entities/product/product.dart';

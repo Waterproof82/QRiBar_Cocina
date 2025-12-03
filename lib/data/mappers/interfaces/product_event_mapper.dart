@@ -1,4 +1,4 @@
-// data/mappers/contracts/product_event_mapper.dart
+// data/mappers/interfaces/product_event_mapper.dart
 
 import 'package:qribar_cocina/domain/events/domain_events.dart';
 

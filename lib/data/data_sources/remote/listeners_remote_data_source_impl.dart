@@ -9,8 +9,7 @@
 import 'dart:async';
 
 import 'package:firebase_database/firebase_database.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
@@ -124,11 +123,7 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
       final _ = _idBar; // Valida que existe
       return const Result.success(null);
     } catch (e) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 
@@ -143,11 +138,7 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
       await ref.update({'estado_linea': nuevoEstado});
       return const Result.success(null);
     } catch (error) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(error),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(error);
     }
   }
 
@@ -162,11 +153,7 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
       await ref.update({'en_marcha': enMarcha});
       return const Result.success(null);
     } catch (error) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(error),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(error);
     }
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
@@ -46,9 +45,7 @@ final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
         },
       );
     } catch (e) {
-      final repoErr = RepositoryError.fromDataSourceError(
-        NetworkError.fromException(e),
-      );
+      final repoErr = ErrorConverter.instance.toRepositoryError(e);
       emit(LoginFormState.error(error: repoErr, email: event.email));
     }
   }

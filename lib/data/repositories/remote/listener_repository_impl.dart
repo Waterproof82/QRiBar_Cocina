@@ -9,7 +9,7 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 // Data Sources - Segregated Interfaces (ISP)
@@ -112,11 +112,7 @@ final class ListenerRepositoryImpl
     } catch (e, s) {
       log('❌ [Repo] Fatal error initializing: $e', stackTrace: s);
       await _disposeSubscriptions();
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 

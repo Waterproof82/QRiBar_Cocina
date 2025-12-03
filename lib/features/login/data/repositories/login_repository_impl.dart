@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:qribar_cocina/app/extensions/string_casing_extension.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
@@ -53,11 +53,7 @@ final class LoginRepositoryImpl implements LoginRepository {
       return Result.failure(error: repositoryError);
     } catch (error) {
       // Handle any other unexpected errors.
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(error),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(error);
     }
   }
 }

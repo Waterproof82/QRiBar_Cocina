@@ -3,8 +3,7 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/domain/events/domain_events.dart';
 import 'package:qribar_cocina/domain/repositories/event_source_repository.dart';
@@ -38,9 +37,7 @@ final class EventStreamManagerAdapter implements EventStreamManagerPort {
         _subscription = _eventSource.domainEventsStream.listen(
           onEvent,
           onError: (Object error) {
-            final repoError = RepositoryError.fromDataSourceError(
-              NetworkError.fromException(error),
-            );
+            final repoError = ErrorConverter.instance.toRepositoryError(error);
             onError(repoError);
           },
         );

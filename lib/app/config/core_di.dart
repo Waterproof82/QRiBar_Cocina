@@ -3,7 +3,6 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
-import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
 // --- Contracts and DataSources ---
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source_impl.dart';
@@ -175,7 +174,7 @@ void registerCoreModule(GetIt getIt) {
   );
 
   getIt.registerFactory<LanguageCubit>(
-    () => LanguageCubitImpl(getIt<LocalizationLocalDataSource>()),
+    () => LanguageCubit(localization: getIt<LocalizationLocalDataSource>()),
   );
 
   getIt.registerFactory<AuthBloc>(

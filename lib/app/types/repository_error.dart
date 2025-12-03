@@ -1,10 +1,20 @@
-import 'dart:developer';
+// app/types/repository_error.dart
+//
+// ✅ REFACTORIZADO: Solo definición de tipos (SRP)
+// La lógica de conversión está en converters/
 
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:qribar_cocina/app/types/errors/converters/firebase_error_converter.dart';
+import 'package:qribar_cocina/app/types/errors/converters/network_to_repo_converter.dart';
 import 'package:qribar_cocina/app/types/errors/network_error.dart';
 
 part 'repository_error.freezed.dart';
 
+/// 🚨 Errores de repositorio del dominio.
+///
+/// Responsabilidad ÚNICA (SRP): Definir los tipos de errores de repositorio.
+/// La conversión desde NetworkError se delega a [NetworkToRepoConverter].
+/// La conversión desde Firebase se delega a [FirebaseErrorConverter].
 @freezed
 sealed class RepositoryError with _$RepositoryError {
   const factory RepositoryError.badRequestListErrors(List<String> listErrors) =
@@ -30,44 +40,21 @@ sealed class RepositoryError with _$RepositoryError {
   const factory RepositoryError.biometricAuthCancelled() =
       _BiometricAuthCancelled;
 
+  /// Convierte un [NetworkError] a [RepositoryError].
+  ///
+  /// Delega a [NetworkToRepoConverter] para mantener SRP.
+  /// @deprecated Usar [NetworkToRepoConverter.convert] directamente para DIP.
   static RepositoryError fromDataSourceError(NetworkError error) {
-    return error.maybeWhen(
-      badRequestListErrors: (errors) =>
-          RepositoryError.badRequestListErrors(errors),
-      infoNotMatching: RepositoryError.infoNotMatching,
-      badRequest: () => const RepositoryError.badRequest(),
-      forbidden: () => const RepositoryError.noAccess(),
-      notFound: (_) => const RepositoryError.notFoundResource(),
-      internalServerError: () => const RepositoryError.serverError(),
-      noInternetConnection: () => const RepositoryError.noInternetConnection(),
-      unauthorizedRequest: () => const RepositoryError.authExpired(),
-      noStoredCredentials: () => const RepositoryError.noStoredCredentials(),
-      biometricAuthFailed: () => const RepositoryError.biometricAuthFailed(),
-      biometricHardwareUnavailable: () =>
-          const RepositoryError.biometricHardwareUnavailable(),
-      biometricAuthCancelled: () =>
-          const RepositoryError.biometricAuthCancelled(),
-      orElse: () => const RepositoryError.serverError(),
-    );
+    const converter = NetworkToRepoConverter();
+    return converter.convert(error);
   }
 
-  static final Map<String, RepositoryError> _firebaseAuthErrorMap = {
-    'user-not-found': const RepositoryError.userNotFound(),
-    'wrong-password': const RepositoryError.wrongPassword(),
-    'invalid-email': const RepositoryError.userNotFound(),
-    'user-disabled': const RepositoryError.noAccess(),
-    'too-many-requests': const RepositoryError.securityError(),
-    'email-already-in-use': const RepositoryError.badRequest(),
-    'operation-not-allowed': const RepositoryError.serverError(),
-    'network-request-failed': const RepositoryError.noInternetConnection(),
-    'invalid-credential': const RepositoryError.authExpired(),
-  };
-
+  /// Convierte un código de error de Firebase Auth a [RepositoryError].
+  ///
+  /// Delega a [FirebaseErrorConverter] para mantener SRP.
+  /// @deprecated Usar [FirebaseErrorConverter.convert] directamente para DIP.
   static RepositoryError fromFirebaseAuthError(String errorCode) {
-    final error = _firebaseAuthErrorMap[errorCode];
-    if (error == null) {
-      log('[FirebaseAuth] Código desconocido: $errorCode');
-    }
-    return error ?? const RepositoryError.badRequest();
+    const converter = FirebaseErrorConverter();
+    return converter.convert(errorCode);
   }
 }

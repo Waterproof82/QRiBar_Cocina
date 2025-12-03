@@ -1,5 +1,5 @@
 import 'package:local_auth_android/local_auth_android.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/biometric_auth_data_source.dart';
@@ -88,11 +88,7 @@ final class BiometricAuthRepositoryImpl implements BiometricAuthRepository {
         failure: (error) => Result.failure(error: error),
       );
     } catch (e) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 

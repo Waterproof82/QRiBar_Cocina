@@ -1,4 +1,4 @@
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/data/data_sources/local/secure_credential_storage_data_source.dart';
@@ -40,11 +40,7 @@ final class CredentialStorageRepositoryImpl
 
       return Result.success(email);
     } catch (e) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 
@@ -65,11 +61,7 @@ final class CredentialStorageRepositoryImpl
 
       return Result.success(password);
     } catch (e) {
-      return Result.failure(
-        error: RepositoryError.fromDataSourceError(
-          NetworkError.fromException(e),
-        ),
-      );
+      return ErrorConverter.instance.toFailure(e);
     }
   }
 

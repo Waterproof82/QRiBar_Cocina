@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
 import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
@@ -62,9 +61,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -95,8 +92,8 @@ final class BiometricAuthBloc
       } else {
         emit(
           BiometricAuthState.error(
-            error: RepositoryError.fromDataSourceError(
-              NetworkError.fromException('Biometric not available'),
+            error: ErrorConverter.instance.toRepositoryError(
+              'Biometric not available',
             ),
           ),
         );
@@ -104,9 +101,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -131,9 +126,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -154,9 +147,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -181,9 +172,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }

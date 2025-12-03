@@ -8,8 +8,8 @@
 import 'package:qribar_cocina/data/dtos/categoria_producto/categoria_producto_dto.dart';
 import 'package:qribar_cocina/data/dtos/pedido/pedido_dto.dart';
 import 'package:qribar_cocina/data/dtos/product/product_dto.dart';
-import 'package:qribar_cocina/data/mappers/contracts/contracts.dart';
 import 'package:qribar_cocina/data/mappers/helpers/helpers.dart';
+import 'package:qribar_cocina/data/mappers/interfaces/interfaces.dart';
 import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
 import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
 import 'package:qribar_cocina/domain/entities/product/product.dart';

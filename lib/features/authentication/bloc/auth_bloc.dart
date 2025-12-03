@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
@@ -47,9 +46,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
           await _checkBiometricSetup(e.email, e.password, emit);
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -59,9 +56,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
           emit(const AuthState.authenticated());
           _listenerBloc.add(const ListenerEvent.startListening());
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -74,9 +69,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
           await _checkBiometricSetup(e.email, e.password, emit);
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -125,9 +118,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       }
     } catch (err) {
-      final repoErr = RepositoryError.fromDataSourceError(
-        NetworkError.fromException(err),
-      );
+      final repoErr = ErrorConverter.instance.toRepositoryError(err);
       emit(AuthState.error(error: repoErr));
     }
   }
