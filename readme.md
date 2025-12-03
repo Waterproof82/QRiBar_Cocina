@@ -6,14 +6,122 @@ Qribar Cocina is a mobile application designed to optimize order management in p
 
 The application is built with Flutter and Dart, following Clean Architecture principles and leveraging the latest features and optimizations of Dart 3 to ensure optimal performance, maintainability, and scalability.
 
+## Development Environment
+
+### Prerequisites
+
+* **Flutter SDK**: Ensure you have the latest stable version installed
+* **Dart SDK**: Version 3.x or higher (included with Flutter)
+* **IDE**: Visual Studio Code with Flutter/Dart extensions recommended
+* **Firebase CLI**: Required for Firebase Realtime Database integration
+
+### Project Setup
+
+1. Clone the repository
+2. Copy `.env.example` to `.env` and configure your environment variables
+3. Run `flutter pub get` to install dependencies
+4. Configure Firebase:
+   - Update `firebase.json` with your project settings
+   - Update `.firebaserc` with your Firebase project ID
+   - Ensure `database.rules.json` contains appropriate security rules
+
+### Running the Application
+
+```bash
+# Development
+flutter run
+
+# Build for Android
+flutter build apk
+
+# Run tests
+flutter test
+
+# Run tests with coverage
+flutter test --coverage
+```
+
+### Project Structure
+
+```
+qribar_cocina/
+├── lib/
+│   ├── app/                    # App configuration, constants, extensions
+│   │   ├── config/             # Theme, DI setup
+│   │   ├── const/              # App constants, colors, sizes
+│   │   ├── enums/              # Application enums
+│   │   ├── extensions/         # Dart extensions
+│   │   ├── l10n/               # Localization files
+│   │   ├── localization/       # Language management
+│   │   ├── router/             # Navigation/routing
+│   │   └── types/              # Custom types (Result, errors)
+│   ├── data/                   # Data layer
+│   │   ├── data_sources/       # Remote and local data sources
+│   │   ├── models/             # Data models
+│   │   └── repositories/       # Repository implementations
+│   ├── features/               # Feature modules
+│   │   ├── app/                # App-wide bloc/providers
+│   │   ├── authentication/     # Auth bloc
+│   │   ├── biometric/          # Biometric authentication
+│   │   ├── cocina/             # Kitchen screens
+│   │   ├── login/              # Login feature
+│   │   ├── onboarding/         # Onboarding flow
+│   │   └── splash/             # Splash screen
+│   └── shared/                 # Shared utilities and widgets
+├── test/                       # Unit and widget tests
+├── assets/                     # Images, fonts, SVGs
+├── android/                    # Android platform code
+└── coverage/                   # Test coverage reports
+```
+
 ## Key Features
 
 * **Real-time Order Management:** Instant visualization and updating of orders and their statuses.
 * **Organization by Table and Order:** Intuitive navigation between specific tables and orders.
-* **Line Item Status Management:** Control over the status of each order item (e.g., "in progress," "cooked").
-* **User Authentication:** Secure access to the application.
-* **Multi-language Support:** User interface adaptable to different languages.
+* **Line Item Status Management:** Control over the status of each order item (e.g., "pending," "cooked").
+* **Biometric Authentication:** Secure access using fingerprint/face recognition.
+* **User Authentication:** Email/password authentication with Firebase.
+* **Multi-language Support:** User interface adaptable to different languages (Spanish, English).
 * **Responsive Design:** Adaptability to various screen sizes and device orientations.
+* **Error Monitoring:** Sentry integration for real-time error tracking and performance monitoring.
+
+## Error Monitoring with Sentry
+
+The application uses [Sentry](https://sentry.io) for error tracking and performance monitoring.
+
+### Configuration
+
+Environment variables are managed via `.env` file using `envied` for type-safe access:
+
+```env
+# .env file
+SENTRY_DSN=https://your-key@your-org.ingest.sentry.io/your-project-id
+SENTRY_ENVIRONMENT=development  # development | staging | production
+```
+
+### Environment Types
+
+| Environment | Description |
+|-------------|-------------|
+| `development` | Local development |
+| `staging` | Testing/QA environment |
+| `production` | Live production environment |
+
+### Features
+
+* **Automatic error capture:** Flutter errors, BLoC errors, and unhandled exceptions
+* **Performance monitoring:** Transaction traces and profiling
+* **Environment-based configuration:** Different sample rates for production vs development
+* **BLoC context:** Errors include bloc type and state information
+* **Obfuscated DSN:** Sensitive credentials are obfuscated in compiled code
+
+### After modifying `.env`
+
+Run the code generator to update environment configuration:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
 
 ## Architecture and Design Principles
 
@@ -24,7 +132,7 @@ The project follows a clean layered architecture, promoting separation of concer
     * **BLoC/Cubit:** Manages UI state and presentation logic. BLoCs (`LoginFormBloc`, `ListenerBloc`) and Cubits (`LanguageCubit`) are `abstract class`es that define contracts, and their concrete implementations (`LoginFormBlocImpl`, `ListenerBlocImpl`, `LanguageCubitImpl`) are `final class`es.
 
 2.  **Domain Layer:**
-    * **Models (Entities):** Representations of business entities (e.g., `Pedido`, `Producto`).
+    * **Models (Entities):** Representations of business entities (e.g., `Pedido`, `Product`).
     * **Use Cases:** Contain the application's specific business logic. They are `abstract class`es (e.g., `LoginUseCase`) and their implementations are `final class`es (e.g., `LoginUseCaseImpl`).
     * **Ports:** Abstract interfaces that define how the domain layer interacts with the data layer (e.g., `LoginPort`, `EventSourcePort`, `PedidoCommandPort`). Following the Ports & Adapters (Hexagonal) architecture pattern.
 
@@ -98,9 +206,11 @@ final listenerBloc = ListenerBlocImpl( // Using the concrete implementation
   authRemoteDataSourceContract: /* your AuthRemoteDataSourceContract implementation */,
 )
   ..add(const ListenerEvent.startListening());
+```
 
-  ## Firebase → Bloc Flow (Ports & Adapters)
+## Firebase → Bloc Flow (Ports & Adapters)
 
+```
 ┌───────────────────────────┐
 │   Firebase Realtime DB    │
 │   (Streams of data)       │
@@ -141,3 +251,40 @@ final listenerBloc = ListenerBlocImpl( // Using the concrete implementation
 │ - Shows CustomSnackBar    │
 │   for errors              │
 └───────────────────────────┘
+```
+
+## Testing
+
+The project includes comprehensive unit and widget tests located in the `test/` directory:
+
+```bash
+# Run all tests
+flutter test
+
+# Run tests with coverage
+flutter test --coverage
+
+# Run specific test file
+flutter test test/app/bloc/listener_bloc_test.dart
+```
+
+### Test Structure
+
+- `test/app/` - App-level tests (bloc, cubit, extensions)
+- `test/data/` - Data layer tests (models, repositories)
+- `test/helpers/` - Test utilities and mocks
+
+## Localization
+
+The app supports multiple languages configured in [l10n.yaml](l10n.yaml):
+
+- **Spanish (es)** - Default
+- **English (en)**
+
+To add new translations, update the ARB files in `lib/app/l10n/`.
+
+## Code Quality
+
+- **Analysis**: Configured via [analysis_options.yaml](analysis_options.yaml)
+- **Git Hooks**: Managed with Lefthook ([lefthook.yml](lefthook.yml))
+- **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
