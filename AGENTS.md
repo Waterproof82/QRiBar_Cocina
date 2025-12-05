@@ -119,7 +119,7 @@ El agente debe documentar el cambio realizado en el archivo `CHANGELOG.md`, adhi
 
 El agente debe registrar cada operación que realice (generación, refactorización, validación).
 
-* **Ubicación:** `docs/`
+* **Ubicación:** `docs/audit`
 * **Formato:** Archivo Markdown (`.md`).
 * **Idioma:** Inglés.
 * **Contenido:** El registro debe incluir la fecha y hora (timestamp) y una descripción de la acción (ej. *Refactored class 'X' to apply SRP.*).
