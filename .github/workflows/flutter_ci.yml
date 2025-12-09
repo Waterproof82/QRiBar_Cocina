@@ -53,11 +53,10 @@ jobs:
   # JOB 2: CONSTRUCCIÓN (BUILD)
   # Depende de que los tests pasen. Solo corre en ramas principales.
   # -----------------------------------------------------------------
-  build_apk:
+build_apk:
     name: 🏗️ Build Android APK
     runs-on: ubuntu-latest
     needs: quality_and_tests
-    # Solo corre si los tests pasaron Y estamos en develop o main
     if: ${{ success() && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') }}
     timeout-minutes: 20
 
@@ -75,20 +74,27 @@ jobs:
       - name: Create .env file
         run: echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" > .env
       
-      # 1. Decodificamos el archivo .jks desde el secreto Base64 y lo guardamos en android/app/
+      # --- CONFIGURACIÓN DE SECRETOS (Keystore y Firebase) ---
+      
+      # 1. Decodificar el Keystore (.jks)
       - name: Decode Keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
 
-      # 2. Creamos el archivo key.properties con las contraseñas inyectadas
+      # 2. Crear key.properties
       - name: Create key.properties
         run: |
           echo "storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}" > android/key.properties
           echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}" >> android/key.properties
           echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" >> android/key.properties
           echo "storeFile=upload-keystore.jks" >> android/key.properties
+
+      # 3. NUEVO: Crear google-services.json desde Base64
+      - name: Create google-services.json
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
       
-      # ------------------------------------------
+      # -------------------------------------------------------
 
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
