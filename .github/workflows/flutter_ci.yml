@@ -51,9 +51,9 @@ jobs:
 
   # -----------------------------------------------------------------
   # JOB 2: CONSTRUCCIÓN (BUILD)
-  # Depende de que los tests pasen. Solo corre en ramas principales.
+  # CORRECCIÓN AQUÍ: Todo este bloque se movió a la derecha
   # -----------------------------------------------------------------
-build_apk:
+  build_apk:
     name: 🏗️ Build Android APK
     runs-on: ubuntu-latest
     needs: quality_and_tests
@@ -110,14 +110,11 @@ build_apk:
 
   # -----------------------------------------------------------------
   # JOB 3: NOTIFICACIÓN / RESUMEN
-  # Se ejecuta SIEMPRE (always), incluso si fallaron los anteriores.
   # -----------------------------------------------------------------
   status_report:
     name: 📢 Status Report
     runs-on: ubuntu-latest
-    # Necesita saber qué pasó en los jobs anteriores
     needs: [quality_and_tests, build_apk]
-    # 'always()' asegura que esto corra aunque fallen los tests
     if: always() 
     
     steps:
@@ -129,7 +126,6 @@ build_apk:
           echo "🏗️ Build APK:       ${{ needs.build_apk.result }}"
           echo "--------------------------------"
           
-          # Lógica simple para determinar el éxito global
           if [ "${{ needs.quality_and_tests.result }}" == "failure" ] || [ "${{ needs.build_apk.result }}" == "failure" ]; then
             echo "❌ El proceso ha fallado. Revisa los logs."
             exit 1 
