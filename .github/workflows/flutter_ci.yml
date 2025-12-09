@@ -31,6 +31,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # --- NUEVO PASO AÑADIDO ---
+      # Crea el archivo .env con el secreto guardado en GitHub
+      - name: Create .env file
+        run: echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" > .env
+      # --------------------------
+
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
 

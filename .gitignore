@@ -58,6 +58,7 @@ key.properties
 
 # Localizations Auto-Generated
 lib/app/l10n
+!lib/app/l10n/arb/
 
 # Freezed generated files
 lib/**/*.freezed.dart
