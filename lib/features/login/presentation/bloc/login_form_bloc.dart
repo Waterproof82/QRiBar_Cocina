@@ -1,16 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_state.dart';
 
 final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
-  final LoginUseCase _loginUseCase;
+  final LoginRepository _loginRepository;
 
-  LoginFormBloc({required LoginUseCase loginUseCase})
-    : _loginUseCase = loginUseCase,
+  LoginFormBloc({required LoginRepository loginRepository})
+    : _loginRepository = loginRepository,
       super(const LoginFormState.initial()) {
     on<EmailChanged>(_onEmailChanged);
     on<LoginSubmitted>(_handleLogin);
@@ -27,7 +26,7 @@ final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
     emit(const LoginFormState.loading());
 
     try {
-      final result = await _loginUseCase(
+      final result = await _loginRepository.loginWithEmailAndPassword(
         email: event.email,
         password: event.password,
       );
@@ -46,9 +45,7 @@ final class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
         },
       );
     } catch (e) {
-      final repoErr = RepositoryError.fromDataSourceError(
-        NetworkError.fromException(e),
-      );
+      final repoErr = ErrorConverter.instance.toRepositoryError(e);
       emit(LoginFormState.error(error: repoErr, email: event.email));
     }
   }

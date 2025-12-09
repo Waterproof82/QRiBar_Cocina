@@ -1,25 +1,24 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_event.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_state.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 
 final class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ListenerBloc _listenerBloc;
-  final CredentialsUseCase _credentialsUseCase;
+  final CredentialStorageRepository _credentialStorageRepository;
   final OnboardingCubit _onboardingCubit;
 
   AuthBloc({
     required ListenerBloc listenerBloc,
-    required CredentialsUseCase credentialsUseCase,
+    required CredentialStorageRepository credentialStorageRepository,
     required OnboardingCubit onboardingCubit,
   }) : _listenerBloc = listenerBloc,
-       _credentialsUseCase = credentialsUseCase,
+       _credentialStorageRepository = credentialStorageRepository,
        _onboardingCubit = onboardingCubit,
        super(const AuthState.initial()) {
     on<AuthEvent>(_onEvent);
@@ -47,9 +46,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
           await _checkBiometricSetup(e.email, e.password, emit);
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -59,9 +56,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
           emit(const AuthState.authenticated());
           _listenerBloc.add(const ListenerEvent.startListening());
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -74,9 +69,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
           await _checkBiometricSetup(e.email, e.password, emit);
         } catch (err) {
-          final repoErr = RepositoryError.fromDataSourceError(
-            NetworkError.fromException(err),
-          );
+          final repoErr = ErrorConverter.instance.toRepositoryError(err);
           emit(AuthState.error(error: repoErr));
         }
       },
@@ -108,7 +101,8 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     try {
-      final hasCredsResult = await _credentialsUseCase.hasStoredCredentials();
+      final hasCredsResult = await _credentialStorageRepository
+          .hasStoredCredentials();
 
       final hasStoredCredentials = hasCredsResult.when(
         success: (data) => data,
@@ -124,9 +118,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       }
     } catch (err) {
-      final repoErr = RepositoryError.fromDataSourceError(
-        NetworkError.fromException(err),
-      );
+      final repoErr = ErrorConverter.instance.toRepositoryError(err);
       emit(AuthState.error(error: repoErr));
     }
   }

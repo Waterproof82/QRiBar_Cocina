@@ -1,15 +1,14 @@
-// lib/app/config/di_features/login_di.dart
+// lib/app/config/login_di.dart
 
 import 'package:get_it/get_it.dart';
 // --- Data Sources ---
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
-// --- Adapters y Ports ---
-import 'package:qribar_cocina/features/login/data/adapters/login_adapter.dart';
-import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_writer.dart';
+import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source.dart';
 import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source_impl.dart';
-import 'package:qribar_cocina/features/login/domain/ports/login_port.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case_impl.dart';
+// --- Repositories ---
+import 'package:qribar_cocina/features/login/data/repositories/login_repository_impl.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 // --- Presentation (Blocs/Cubits) ---
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
 
@@ -21,47 +20,33 @@ void registerLoginModule(GetIt getIt) {
 
   /// Data Source Remoto para Autenticación
   // Se registra como LazySingleton para instanciarse solo al ser solicitada.
-  getIt.registerLazySingleton<AuthRemoteDataSourceContract>(
-    () => AuthRemoteDataSourceImpl(),
-    // Nota: Si AuthRemoteDataSourceImpl usara Firebase Auth,
-    // su dependencia de Firebase se resolvería con getIt() aquí.
+  getIt.registerLazySingleton<AuthRemoteDataSource>(
+    AuthRemoteDataSourceImpl.new,
   );
 
+  // IdBarWriter interface for login (DIP)
+  getIt.registerLazySingleton<IdBarWriter>(() => IdBarDataSource.instance);
+
   // =========================================================================
-  // 2. ADAPTERS (Implementan Ports del Dominio)
+  // 2. REPOSITORIES (Implementan contratos del Dominio)
   // =========================================================================
 
-  /// Adapter de Login
-  getIt.registerLazySingleton<LoginPort>(
-    () => LoginAdapter(
-      // Inyección del Contrato de Remote Data Source
-      getIt<AuthRemoteDataSourceContract>(),
-      // Inyeccón de la Instancia de Local Data Source (IdBarDataSource es singleton de bajo nivel)
-      getIt<IdBarDataSource>(),
+  /// Repository de Login
+  getIt.registerLazySingleton<LoginRepository>(
+    () => LoginRepositoryImpl(
+      getIt<AuthRemoteDataSource>(),
+      getIt<IdBarWriter>(),
     ),
   );
 
   // =========================================================================
-  // 3. USE CASES (Dominio)
-  // =========================================================================
-
-  /// Caso de Uso de Login
-  // Se registra como LazySingleton ya que su instancia no debería cambiar.
-  getIt.registerLazySingleton<LoginUseCase>(
-    () => LoginUseCaseImpl(
-      // Inyección del Port
-      getIt<LoginPort>(),
-    ),
-  );
-
-  // =========================================================================
-  // 4. PRESENTATION (BLOCS/CUBITS)
+  // 3. PRESENTATION (BLOCS/CUBITS)
   // =========================================================================
 
   /// Bloc para manejar el estado del formulario de Login
   // Se registra como Factory, ya que los Blocs/Cubits deben ser instancias nuevas
   // en cada uso o para la capa de Presentación.
   getIt.registerFactory<LoginFormBloc>(
-    () => LoginFormBloc(loginUseCase: getIt<LoginUseCase>()),
+    () => LoginFormBloc(loginRepository: getIt<LoginRepository>()),
   );
 }

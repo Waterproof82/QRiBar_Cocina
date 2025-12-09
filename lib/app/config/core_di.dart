@@ -3,66 +3,67 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
-import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
-import 'package:qribar_cocina/data/adapters/local/first_time_preferences_adapter.dart';
-import 'package:qribar_cocina/data/adapters/remote/listener_adapter.dart';
-// --- Contratos y DataSources ---
+// --- Contracts and DataSources ---
+import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
-import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart';
-import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source_impl.dart';
+import 'package:qribar_cocina/data/data_sources/local/preferences_local_data_source.dart';
+import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/remote/listeners_remote_data_source_impl.dart';
-// ⭐ IMPORTACIÓN NECESARIA: Contrato del Mapper
+// ⭐ REQUIRED IMPORT: Mapper Contract
 import 'package:qribar_cocina/data/mappers/domain_event_mapper.dart';
+import 'package:qribar_cocina/data/repositories/local/first_time_preferences_repository_impl.dart';
+import 'package:qribar_cocina/data/repositories/remote/listener_repository_impl.dart';
 import 'package:qribar_cocina/domain/entities/categoria/categoria_producto.dart';
 import 'package:qribar_cocina/domain/entities/pedido/pedido.dart';
 import 'package:qribar_cocina/domain/entities/product/product.dart';
-import 'package:qribar_cocina/domain/ports/event_source_port.dart';
-import 'package:qribar_cocina/domain/ports/pedido_command_port.dart';
+import 'package:qribar_cocina/domain/repositories/event_source_repository.dart';
+import 'package:qribar_cocina/domain/repositories/pedido_command_repository.dart';
 import 'package:qribar_cocina/domain/use_cases/filter_pedidos_for_cocina_use_case.dart';
 import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.dart';
 import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case_impl.dart';
 import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case.dart';
 import 'package:qribar_cocina/domain/use_cases/update_pedido_estado_use_case_impl.dart';
-// Adapters (Implementaciones)
+// Adapters (Implementations)
 import 'package:qribar_cocina/features/app/bloc/adapters/domain_event_dispatcher_adapter.dart';
 import 'package:qribar_cocina/features/app/bloc/adapters/event_stream_manager_adapter.dart';
-// --- Handlers y Servicios del BLoC (SRP) ---
+// --- Handlers and BLoC Services (SRP) ---
 import 'package:qribar_cocina/features/app/bloc/handlers/categorias_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/handlers/domain_event_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/handlers/pedidos_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/handlers/productos_handler.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc.dart';
 import 'package:qribar_cocina/features/app/bloc/listener_bloc_impl.dart';
-// Ports (Contratos)
+// Ports (Contracts)
 import 'package:qribar_cocina/features/app/bloc/ports/domain_event_dispatcher_port.dart';
 import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
-// --- Presentación (Blocs/Cubits) y Providers de UI ---
+// --- Presentation (Blocs/Cubits) and UI Providers ---
 import 'package:qribar_cocina/features/app/providers/navegacion_provider.dart';
 import 'package:qribar_cocina/features/authentication/bloc/auth_bloc.dart';
-// --- Dependencias Inter-Módulos (Solo Contratos) ---
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+// --- Inter-Module Dependencies (Contracts Only) ---
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit.dart';
 import 'package:qribar_cocina/features/onboarding/cubit/onboarding_cubit_impl.dart';
-import 'package:qribar_cocina/features/onboarding/domain/ports/first_time_preferences_port.dart';
-import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_use_case_impl.dart';
-import 'package:qribar_cocina/features/onboarding/domain/usecases/first_time_usecase.dart';
+import 'package:qribar_cocina/features/onboarding/domain/repositories/first_time_preferences_repository.dart';
 
-/// Función que registra las dependencias del Módulo Core (general de la aplicación).
+/// Function that registers Core Module dependencies (general application).
 void registerCoreModule(GetIt getIt) {
   // =========================================================================
   // 1. DATA SOURCES
   // =========================================================================
 
-  /// Listener Remoto (Firebase) - Implementación concreta
-  getIt.registerLazySingleton<ListenersRemoteDataSourceContract>(
-    () => ListenersRemoteDataSourceImpl(database: getIt<FirebaseDatabase>()),
+  /// Remote Listener (Firebase) - Concrete implementation
+  getIt.registerLazySingleton<ListenersRemoteDataSource>(
+    () => ListenersRemoteDataSourceImpl(
+      database: getIt<FirebaseDatabase>(),
+      idBarReader: IdBarDataSource.instance,
+    ),
   );
 
   /// Localization Local
-  getIt.registerLazySingleton<LocalizationLocalDataSourceContract>(
-    () => LocalizationLocalDataSource(
-      preferences: getIt<PreferencesLocalDataSourceContract>(),
+  getIt.registerLazySingleton<LocalizationLocalDataSource>(
+    () => LocalizationLocalDataSourceImpl(
+      preferences: getIt<PreferencesLocalDataSource>(),
     ),
   );
 
@@ -74,54 +75,52 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerLazySingleton<DomainEventMapper>(() => DomainEventMapperImpl());
 
   // =========================================================================
-  // 2. ADAPTERS (Implementan Ports del Dominio)
+  // 2. REPOSITORIES (Implement Domain Contracts)
   // =========================================================================
 
-  // ⭐ ISP: El Adapter recibe interfaces segregadas
-  // El DataSource compuesto implementa todas las interfaces
-  final dataSource = getIt<ListenersRemoteDataSourceContract>();
+  // ⭐ ISP: The Repository receives segregated interfaces
+  // The composite DataSource implements all interfaces
+  final dataSource = getIt<ListenersRemoteDataSource>();
 
-  final listenerAdapter = ListenerAdapter(
-    staticStreams: dataSource, // StaticDataStreamsContract
-    dynamicStreams: dataSource, // DynamicDataStreamsContract
-    orderCommands: dataSource, // OrderCommandsContract
-    lifecycle: dataSource, // DataSourceLifecycleContract
+  final listenerRepository = ListenerRepositoryImpl(
+    staticStreams: dataSource, // StaticDataStreams
+    dynamicStreams: dataSource, // DynamicDataStreams
+    orderCommands: dataSource, // OrderCommands
+    lifecycle: dataSource, // DataSourceLifecycle
     eventMapper: getIt<DomainEventMapper>(),
+    idBarReader: IdBarDataSource.instance, // IdBarReader (DIP)
   );
 
-  // Registramos el adapter bajo sus dos contratos de dominio (Ports)
-  getIt.registerLazySingleton<EventSourcePort>(() => listenerAdapter);
-  getIt.registerLazySingleton<PedidoCommandPort>(() => listenerAdapter);
+  // Register the repository under its two domain contracts
+  getIt.registerLazySingleton<EventSourceRepository>(() => listenerRepository);
+  getIt.registerLazySingleton<PedidoCommandRepository>(
+    () => listenerRepository,
+  );
 
-  // Registramos el adapter de preferencias de primera vez
-  getIt.registerLazySingleton<FirstTimePreferencesPort>(
-    () => FirstTimePreferencesAdapter(
-      preferences: getIt<PreferencesLocalDataSourceContract>(),
+  // Register the first-time preferences repository
+  getIt.registerLazySingleton<FirstTimePreferencesRepository>(
+    () => FirstTimePreferencesRepositoryImpl(
+      preferences: getIt<PreferencesLocalDataSource>(),
     ),
   );
 
   // =========================================================================
-  // 3. USE CASES (Dominio / Casos de Uso)
+  // 3. USE CASES (Domain / Use Cases)
   // =========================================================================
-
-  getIt.registerLazySingleton<FirstTimeUseCase>(
-    () => FirstTimeUseCaseImpl(
-      preferencesPort: getIt<FirstTimePreferencesPort>(),
-    ),
-  );
 
   getIt.registerLazySingleton<FilterPedidosForCocinaUseCase>(
     () => FilterPedidosForCocinaUseCaseImpl(),
   );
 
   getIt.registerLazySingleton<UpdatePedidoEstadoUseCase>(
-    () =>
-        UpdatePedidoEstadoUseCaseImpl(commandPort: getIt<PedidoCommandPort>()),
+    () => UpdatePedidoEstadoUseCaseImpl(
+      commandRepository: getIt<PedidoCommandRepository>(),
+    ),
   );
 
   getIt.registerLazySingleton<UpdateEnMarchaPedidoUseCase>(
     () => UpdateEnMarchaPedidoUseCaseImpl(
-      commandPort: getIt<PedidoCommandPort>(),
+      commandRepository: getIt<PedidoCommandRepository>(),
     ),
   );
   // =========================================================================
@@ -131,7 +130,9 @@ void registerCoreModule(GetIt getIt) {
   getIt.registerFactory(() => NavigationProvider());
 
   getIt.registerFactory<OnboardingCubit>(
-    () => OnboardingCubitImpl(firstTimeUseCase: getIt<FirstTimeUseCase>()),
+    () => OnboardingCubitImpl(
+      preferencesRepository: getIt<FirstTimePreferencesRepository>(),
+    ),
   );
 
   // ---------------------------------------------------------------------------
@@ -150,10 +151,11 @@ void registerCoreModule(GetIt getIt) {
   );
 
   // ---------------------------------------------------------------------------
-  // 4.2 SERVICIOS DEL BLOC (SRP: Gestión de streams y dispatch de eventos)
+  // 4.2 BLOC SERVICES (SRP: Stream management and event dispatch)
   // ---------------------------------------------------------------------------
   getIt.registerFactory<EventStreamManagerPort>(
-    () => EventStreamManagerAdapter(eventSource: getIt<EventSourcePort>()),
+    () =>
+        EventStreamManagerAdapter(eventSource: getIt<EventSourceRepository>()),
   );
 
   getIt.registerFactory<DomainEventDispatcherPort>(
@@ -177,13 +179,13 @@ void registerCoreModule(GetIt getIt) {
   );
 
   getIt.registerFactory<LanguageCubit>(
-    () => LanguageCubitImpl(getIt<LocalizationLocalDataSourceContract>()),
+    () => LanguageCubit(localization: getIt<LocalizationLocalDataSource>()),
   );
 
   getIt.registerFactory<AuthBloc>(
     () => AuthBloc(
       listenerBloc: getIt<ListenerBloc>(),
-      credentialsUseCase: getIt<CredentialsUseCase>(),
+      credentialStorageRepository: getIt<CredentialStorageRepository>(),
       onboardingCubit: getIt<OnboardingCubit>(),
     ),
   );

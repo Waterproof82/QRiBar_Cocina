@@ -1,27 +1,36 @@
+// app/localization/cubit/language_cubit.dart
+//
+// ✅ REFACTORIZADO: Clase final, usa converters (SRP, DIP)
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_state.dart';
+import 'package:qribar_cocina/app/types/errors/converters/exception_converter.dart';
+import 'package:qribar_cocina/app/types/errors/converters/network_to_repo_converter.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 
-/// An [abstract class] that serves as the contract for a Cubit responsible
-/// for managing the application's language state.
+/// 🌐 Cubit para gestionar el estado del idioma de la aplicación.
 ///
-/// It interacts with [LocalizationLocalDataSourceContract] to persist
-/// and retrieve the selected language. Concrete implementations will extend this class.
-abstract class LanguageCubit extends Cubit<LanguageState> {
-  /// The contract for interacting with the local localization data source.
-  final LocalizationLocalDataSourceContract _localization;
-
+/// Responsabilidad ÚNICA (SRP): Gestionar el estado del idioma.
+/// La conversión de errores se delega a converters inyectados (DIP).
+final class LanguageCubit extends Cubit<LanguageState> {
   /// Creates an instance of [LanguageCubit].
   ///
   /// Initializes the Cubit with the cached language code from [_localization].
-  LanguageCubit(LocalizationLocalDataSourceContract localization)
-    : _localization = localization,
-      super(
-        LanguageState(localeCode: localization.getCachedLocalLanguageCode()),
-      );
+  LanguageCubit({
+    required LocalizationLocalDataSource localization,
+    ExceptionConverter? exceptionConverter,
+    NetworkToRepoConverter? repoConverter,
+  }) : _localization = localization,
+       _exceptionConverter = exceptionConverter ?? const ExceptionConverter(),
+       _repoConverter = repoConverter ?? const NetworkToRepoConverter(),
+       super(
+         LanguageState(localeCode: localization.getCachedLocalLanguageCode()),
+       );
+
+  final LocalizationLocalDataSource _localization;
+  final ExceptionConverter _exceptionConverter;
+  final NetworkToRepoConverter _repoConverter;
 
   /// Fetches the current language code from the local data source
   /// and emits a new [LanguageState].
@@ -33,9 +42,7 @@ abstract class LanguageCubit extends Cubit<LanguageState> {
     } catch (e) {
       emit(
         LanguageState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: _repoConverter.convert(_exceptionConverter.convert(e)),
         ),
       );
     }
@@ -76,9 +83,7 @@ abstract class LanguageCubit extends Cubit<LanguageState> {
     } catch (e) {
       emit(
         LanguageState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: _repoConverter.convert(_exceptionConverter.convert(e)),
         ),
       );
     }

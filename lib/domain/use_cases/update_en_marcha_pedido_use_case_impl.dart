@@ -1,13 +1,14 @@
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/domain/ports/pedido_command_port.dart';
+import 'package:qribar_cocina/domain/repositories/pedido_command_repository.dart';
 import 'package:qribar_cocina/domain/use_cases/update_en_marcha_pedido_use_case.dart';
 
 final class UpdateEnMarchaPedidoUseCaseImpl
     implements UpdateEnMarchaPedidoUseCase {
-  final PedidoCommandPort _pedidoCommandPort;
+  final PedidoCommandRepository _pedidoCommandRepository;
 
-  UpdateEnMarchaPedidoUseCaseImpl({required PedidoCommandPort commandPort})
-    : _pedidoCommandPort = commandPort;
+  UpdateEnMarchaPedidoUseCaseImpl({
+    required PedidoCommandRepository commandRepository,
+  }) : _pedidoCommandRepository = commandRepository;
 
   @override
   Future<Result<void>> execute({
@@ -15,7 +16,7 @@ final class UpdateEnMarchaPedidoUseCaseImpl
     required String idMesa,
     required bool enMarcha,
   }) async {
-    return _pedidoCommandPort.updateEnMarchaPedido(
+    return _pedidoCommandRepository.updateEnMarchaPedido(
       idPedido: idPedido,
       idMesa: idMesa,
       enMarcha: enMarcha,

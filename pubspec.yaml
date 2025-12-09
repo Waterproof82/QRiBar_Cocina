@@ -51,6 +51,12 @@ dependencies:
   vector_math: ^2.2.0
   rxdart: ^0.28.0                # Reactive programming with Dart Streams
 
+  # --- Error Monitoring ---
+  sentry_flutter: ^8.12.0         # Error tracking and performance monitoring
+
+  # --- Environment Variables ---
+  envied: ^1.1.1                  # Type-safe environment variables
+
   # --- Localization support ---
   flutter_localizations:
     sdk: flutter
@@ -64,6 +70,7 @@ dev_dependencies:
   build_runner: ^2.7.1           # Run code generators
   freezed: ^3.2.3               # Code generation for immutable classes and unions
   json_serializable: ^6.11.1      # JSON serialization generator
+  envied_generator: ^1.1.1       # Code generator for envied
 
   # --- Testing & Mocking ---
   bloc_test: ^10.0.0             # Utilities for testing BLoCs

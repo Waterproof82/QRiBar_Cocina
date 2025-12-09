@@ -1,12 +1,17 @@
-import 'dart:io';
+// app/types/errors/network_error.dart
+//
+// ✅ REFACTORIZADO: Solo definición de tipos (SRP)
+// La lógica de conversión está en converters/
 
-import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:qribar_cocina/app/types/errors/network_error_utils.dart';
+import 'package:qribar_cocina/app/types/errors/converters/exception_converter.dart';
 
 part 'network_error.freezed.dart';
 
+/// 🚨 Errores de red del dominio.
+///
+/// Responsabilidad ÚNICA (SRP): Definir los tipos de errores de red.
+/// La conversión desde excepciones se delega a [ExceptionConverter].
 @freezed
 sealed class NetworkError with _$NetworkError {
   const factory NetworkError.badRequest() = _BadRequest;
@@ -59,50 +64,12 @@ sealed class NetworkError with _$NetworkError {
       _BiometricHardwareUnavailable;
   const factory NetworkError.biometricAuthCancelled() = _BiometricAuthCancelled;
 
-  static NetworkError fromException(error) {
-    try {
-      if (error is PlatformException) {
-        if (error.code == 'auth_canceled') {
-          return const NetworkError.biometricAuthCancelled();
-        }
-        if (error.code == 'NotAvailable' || error.code == 'not_authenticated') {
-          return const NetworkError.biometricHardwareUnavailable();
-        }
-        if (error.code == 'NotEnrolled') {
-          return const NetworkError.noStoredCredentials();
-        }
-        if (error.code == 'NotSupported') {
-          return const NetworkError.biometricHardwareUnavailable();
-        }
-        if (error.code == 'AuthCancelled') {
-          return const NetworkError.biometricAuthCancelled();
-        }
-        if (error.code == 'LockedOut' || error.code == 'PermanentlyLockedOut') {
-          // Maneja el caso en que el usuario intentó demasiadas veces
-          return const NetworkError.biometricAuthFailed();
-        }
-        // Para otros códigos de error, asume que es un fallo de autenticación
-        return const NetworkError.biometricAuthFailed();
-      }
-      if (error is FormatException) {
-        return const NetworkError.formatException();
-      }
-      if (error is Exception) {
-        if (error is DioException) {
-          return getErrorFromDioError(error);
-        }
-        if (error is SocketException) {
-          return const NetworkError.noInternetConnection();
-        }
-        return const NetworkError.unexpectedError();
-      }
-
-      if (error.toString().contains('is not a subtype of')) {
-        return const NetworkError.unableToProcess();
-      }
-      return const NetworkError.unexpectedError();
-    } catch (_) {
-      return const NetworkError.unexpectedError();
-    }
+  /// Convierte cualquier excepción a [NetworkError].
+  ///
+  /// Delega a [ExceptionConverter] para mantener SRP.
+  /// @deprecated Usar [ExceptionConverter.convert] directamente para DIP.
+  static NetworkError fromException(dynamic error) {
+    const converter = ExceptionConverter();
+    return converter.convert(error);
   }
 }

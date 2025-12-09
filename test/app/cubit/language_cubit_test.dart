@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qribar_cocina/app/localization/cubit/language_cubit_impl.dart';
+import 'package:qribar_cocina/app/localization/cubit/language_cubit.dart';
 import 'package:qribar_cocina/app/localization/cubit/language_state.dart';
-import 'package:qribar_cocina/data/data_sources/local/localization_local_datasource_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/localization_local_data_source.dart';
 
 class MockLocalizationLocalDataSource extends Mock
-    implements LocalizationLocalDataSourceContract {}
+    implements LocalizationLocalDataSource {}
 
 void main() {
   late MockLocalizationLocalDataSource mockLocalization;
-  late LanguageCubitImpl cubit;
+  late LanguageCubit cubit;
 
   setUp(() {
     mockLocalization = MockLocalizationLocalDataSource();
@@ -18,14 +18,14 @@ void main() {
 
   test('initial state uses cached locale code', () {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('en');
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     expect(cubit.state.localeCode, 'en');
   });
 
   test('fetchLanguage emits new state if locale changed', () {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('es');
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     cubit.emit(const LanguageState(localeCode: 'en'));
 
@@ -36,7 +36,7 @@ void main() {
 
   test('fetchLanguage does not emit if locale is same', () {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('en');
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     cubit.emit(const LanguageState(localeCode: 'en'));
 
@@ -55,7 +55,7 @@ void main() {
         () => mockLocalization.cacheLocalLanguageCode('de'),
       ).thenAnswer((_) async {});
 
-      cubit = LanguageCubitImpl(mockLocalization);
+      cubit = LanguageCubit(localization: mockLocalization);
 
       cubit.emit(const LanguageState(localeCode: 'en'));
 
@@ -69,7 +69,7 @@ void main() {
   test('changeLanguage does nothing if localeCode is same', () async {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('en');
 
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     cubit.emit(const LanguageState(localeCode: 'en'));
 
@@ -81,7 +81,7 @@ void main() {
 
   test('getter locale devuelve un Locale con el código correcto', () {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('es');
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     expect(cubit.locale, isA<Locale>());
     expect(cubit.locale.languageCode, 'es');
@@ -97,7 +97,7 @@ void main() {
         () => mockLocalization.cacheLocalLanguageCode('fr'),
       ).thenAnswer((_) async {});
 
-      cubit = LanguageCubitImpl(mockLocalization);
+      cubit = LanguageCubit(localization: mockLocalization);
 
       await cubit.changeLanguage('fr');
 
@@ -112,7 +112,7 @@ void main() {
       () => mockLocalization.cacheLocalLanguageCode(any()),
     ).thenAnswer((_) async {});
 
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     await cubit.changeLanguage('es');
     expect(cubit.state.localeCode, 'es');
@@ -124,7 +124,7 @@ void main() {
 
   test('fetchLanguage actualiza el estado aunque el idioma sea el mismo', () {
     when(() => mockLocalization.getCachedLocalLanguageCode()).thenReturn('en');
-    cubit = LanguageCubitImpl(mockLocalization);
+    cubit = LanguageCubit(localization: mockLocalization);
 
     cubit.fetchLanguage();
 
@@ -132,18 +132,18 @@ void main() {
   });
 
   test(
-    'LanguageCubitImpl emite el estado correcto al inicializar con diferentes idiomas',
+    'LanguageCubit emite el estado correcto al inicializar con diferentes idiomas',
     () {
       when(
         () => mockLocalization.getCachedLocalLanguageCode(),
       ).thenReturn('it');
-      cubit = LanguageCubitImpl(mockLocalization);
+      cubit = LanguageCubit(localization: mockLocalization);
       expect(cubit.state.localeCode, 'it');
 
       when(
         () => mockLocalization.getCachedLocalLanguageCode(),
       ).thenReturn('pt');
-      cubit = LanguageCubitImpl(mockLocalization);
+      cubit = LanguageCubit(localization: mockLocalization);
       expect(cubit.state.localeCode, 'pt');
     },
   );
@@ -158,7 +158,7 @@ void main() {
         () => mockLocalization.cacheLocalLanguageCode(any()),
       ).thenAnswer((_) async {});
 
-      cubit = LanguageCubitImpl(mockLocalization);
+      cubit = LanguageCubit(localization: mockLocalization);
 
       await Future.wait([
         cubit.changeLanguage('es'),

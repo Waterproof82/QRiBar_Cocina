@@ -1,5 +1,5 @@
 /// Abstract contract for a local data source handling secure storage of credentials for biometrics.
-abstract class SecureCredentialStorageDataSource {
+abstract interface class SecureCredentialStorageDataSource {
   /// Stores the user's email and password securely.
   Future<void> saveCredentials({
     required String email,

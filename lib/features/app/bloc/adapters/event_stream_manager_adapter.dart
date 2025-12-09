@@ -3,23 +3,22 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/domain/events/domain_events.dart';
-import 'package:qribar_cocina/domain/ports/event_source_port.dart';
+import 'package:qribar_cocina/domain/repositories/event_source_repository.dart';
 import 'package:qribar_cocina/features/app/bloc/ports/event_stream_manager_port.dart';
 
-/// 🔋 ADAPTER: Implementación concreta de [EventStreamManagerPort].
+/// 🔋 ADAPTER: Concrete implementation of [EventStreamManagerPort].
 ///
-/// Gestiona la suscripción al stream de eventos de dominio.
-/// Encapsula la lógica de conexión, suscripción y limpieza de recursos.
-/// Depende de [EventSourcePort] (DIP - abstracción).
+/// Manages the subscription to the domain events stream.
+/// Encapsulates connection, subscription, and resource cleanup logic.
+/// Depends on [EventSourceRepository] (DIP - abstraction).
 final class EventStreamManagerAdapter implements EventStreamManagerPort {
-  final EventSourcePort _eventSource;
+  final EventSourceRepository _eventSource;
   StreamSubscription<DomainEvent>? _subscription;
 
-  EventStreamManagerAdapter({required EventSourcePort eventSource})
+  EventStreamManagerAdapter({required EventSourceRepository eventSource})
     : _eventSource = eventSource;
 
   @override
@@ -38,9 +37,7 @@ final class EventStreamManagerAdapter implements EventStreamManagerPort {
         _subscription = _eventSource.domainEventsStream.listen(
           onEvent,
           onError: (Object error) {
-            final repoError = RepositoryError.fromDataSourceError(
-              NetworkError.fromException(error),
-            );
+            final repoError = ErrorConverter.instance.toRepositoryError(error);
             onError(repoError);
           },
         );

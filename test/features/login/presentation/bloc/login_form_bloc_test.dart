@@ -3,22 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qribar_cocina/app/types/repository_error.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/login/domain/use_cases/login_use_case.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_bloc.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_event.dart';
 import 'package:qribar_cocina/features/login/presentation/bloc/login_form_state.dart';
 
 // Mocks
-class MockLoginUseCase extends Mock implements LoginUseCase {}
+class MockLoginRepository extends Mock implements LoginRepository {}
 
 void main() {
-  late MockLoginUseCase mockLoginUseCase;
+  late MockLoginRepository mockLoginRepository;
   late LoginFormBloc bloc;
 
   setUp(() {
-    mockLoginUseCase = MockLoginUseCase();
+    mockLoginRepository = MockLoginRepository();
 
-    bloc = LoginFormBloc(loginUseCase: mockLoginUseCase);
+    bloc = LoginFormBloc(loginRepository: mockLoginRepository);
   });
 
   tearDown(() {
@@ -37,10 +37,10 @@ void main() {
   );
 
   blocTest<LoginFormBloc, LoginFormState>(
-    'emite estados loading y authenticated cuando loginUseCase es exitoso',
+    'emite estados loading y authenticated cuando login es exitoso',
     build: () {
       when(
-        () => mockLoginUseCase(
+        () => mockLoginRepository.loginWithEmailAndPassword(
           email: any(named: 'email'),
           password: any(named: 'password'),
         ),
@@ -60,16 +60,19 @@ void main() {
     ],
     verify: (_) {
       verify(
-        () => mockLoginUseCase(email: 'test@example.com', password: '123456'),
+        () => mockLoginRepository.loginWithEmailAndPassword(
+          email: 'test@example.com',
+          password: '123456',
+        ),
       ).called(1);
     },
   );
 
   blocTest<LoginFormBloc, LoginFormState>(
-    'emite estados loading y error cuando loginUseCase falla',
+    'emite estados loading y error cuando login falla',
     build: () {
       when(
-        () => mockLoginUseCase(
+        () => mockLoginRepository.loginWithEmailAndPassword(
           email: any(named: 'email'),
           password: any(named: 'password'),
         ),
@@ -91,7 +94,10 @@ void main() {
     ],
     verify: (_) {
       verify(
-        () => mockLoginUseCase(email: 'fail@example.com', password: 'wrong'),
+        () => mockLoginRepository.loginWithEmailAndPassword(
+          email: 'fail@example.com',
+          password: 'wrong',
+        ),
       ).called(1);
     },
   );

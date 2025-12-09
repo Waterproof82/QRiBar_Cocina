@@ -1,0 +1,59 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:qribar_cocina/app/extensions/string_casing_extension.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
+import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/result.dart';
+import 'package:qribar_cocina/data/data_sources/local/id_bar_writer.dart';
+import 'package:qribar_cocina/features/login/data/data_sources/remote/auth_remote_data_source.dart';
+import 'package:qribar_cocina/features/login/domain/repositories/login_repository.dart';
+
+/// A final class that implements [LoginRepository].
+///
+/// This repository implementation handles user login operations, interacting with
+/// a remote authentication data source and a local data source for bar ID.
+final class LoginRepositoryImpl implements LoginRepository {
+  /// The remote data source for authentication.
+  final AuthRemoteDataSource _authDataSource;
+
+  /// The local data source for managing the bar ID.
+  final IdBarWriter _idBarWriter;
+
+  /// Creates an instance of [LoginRepositoryImpl].
+  ///
+  /// Requires an [AuthRemoteDataSource] for authentication
+  /// and an [IdBarWriter] for local bar ID management.
+  LoginRepositoryImpl(this._authDataSource, this._idBarWriter);
+
+  @override
+  /// Attempts to log in a user with the provided [email] and [password].
+  ///
+  /// If successful, it extracts the username from the email and sets it
+  /// as the bar ID in the local data source.
+  /// Returns a [Result<void>] indicating success or a specific [RepositoryError] on failure.
+  Future<Result<void>> loginWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _authDataSource.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // Extract username from email and convert to title case.
+      final String userName = email.split('@').first.toTitleCase();
+      // Set the obtained username as the bar ID.
+      _idBarWriter.setIdBar(userName);
+
+      return const Result.success(null);
+    } on FirebaseAuthException catch (error) {
+      // Handle Firebase authentication specific errors.
+      final RepositoryError repositoryError =
+          RepositoryError.fromFirebaseAuthError(error.code);
+      return Result.failure(error: repositoryError);
+    } catch (error) {
+      // Handle any other unexpected errors.
+      return ErrorConverter.instance.toFailure(error);
+    }
+  }
+}

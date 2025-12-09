@@ -11,7 +11,7 @@ import 'package:qribar_cocina/app/config/core_di.dart';
 import 'package:qribar_cocina/app/config/login_di.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_data_source.dart';
 import 'package:qribar_cocina/data/data_sources/local/preferences_local_data_source.dart';
-import 'package:qribar_cocina/data/data_sources/local/preferences_local_datasource_contract.dart';
+import 'package:qribar_cocina/data/data_sources/local/preferences_local_data_source_impl.dart';
 import 'package:qribar_cocina/shared/utils/svg_preloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -80,7 +80,9 @@ void registerLowLevelFrameworks(SharedPreferences sharedPreferences) {
   getIt.registerLazySingleton<SharedPreferences>(() => sharedPreferences);
 
   // Contrato de DataSource local: cumple DIP inyectando la instancia registrada.
-  getIt.registerLazySingleton<PreferencesLocalDataSourceContract>(
-    () => Preferences(sharedPreferences: getIt<SharedPreferences>()),
+  getIt.registerLazySingleton<PreferencesLocalDataSource>(
+    () => PreferencesLocalDataSourceImpl(
+      sharedPreferences: getIt<SharedPreferences>(),
+    ),
   );
 }

@@ -1,22 +1,21 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:qribar_cocina/app/types/errors/network_error.dart';
-import 'package:qribar_cocina/app/types/repository_error.dart';
+import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/authenticate_biometric_use_case.dart';
-import 'package:qribar_cocina/features/biometric/domain/use_cases/credentials_use_case.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/biometric_auth_repository.dart';
+import 'package:qribar_cocina/features/biometric/domain/repositories/credential_storage_repository.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_event.dart';
 import 'package:qribar_cocina/features/biometric/presentation/bloc/biometric_auth_state.dart';
 
 final class BiometricAuthBloc
     extends Bloc<BiometricAuthEvent, BiometricAuthState> {
-  final AuthenticateBiometricUseCase _authenticateUseCase;
-  final CredentialsUseCase _credentialsUseCase;
+  final BiometricAuthRepository _biometricAuthRepository;
+  final CredentialStorageRepository _credentialStorageRepository;
 
   BiometricAuthBloc({
-    required AuthenticateBiometricUseCase authenticateUseCase,
-    required CredentialsUseCase credentialsUseCase,
-  }) : _authenticateUseCase = authenticateUseCase,
-       _credentialsUseCase = credentialsUseCase,
+    required BiometricAuthRepository biometricAuthRepository,
+    required CredentialStorageRepository credentialStorageRepository,
+  }) : _biometricAuthRepository = biometricAuthRepository,
+       _credentialStorageRepository = credentialStorageRepository,
        super(const BiometricAuthState.initial()) {
     on<CheckAvailabilityAndCredentials>(_onCheckAvailabilityAndCredentials);
     on<PromptForSetup>(_onPromptForSetup);
@@ -32,8 +31,10 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final canAuthResult = await _authenticateUseCase.callCanAuthenticate();
-      final hasCredsResult = await _credentialsUseCase.hasStoredCredentials();
+      final canAuthResult = await _biometricAuthRepository
+          .canAuthenticateWithBiometrics();
+      final hasCredsResult = await _credentialStorageRepository
+          .hasStoredCredentials();
 
       final canAuthenticate = canAuthResult.when(
         success: (data) => data,
@@ -60,9 +61,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -73,7 +72,8 @@ final class BiometricAuthBloc
     Emitter<BiometricAuthState> emit,
   ) async {
     try {
-      final canAuthResult = await _authenticateUseCase.callCanAuthenticate();
+      final canAuthResult = await _biometricAuthRepository
+          .canAuthenticateWithBiometrics();
       final canAuthenticate = canAuthResult.when(
         success: (data) => data,
         failure: (err) {
@@ -92,8 +92,8 @@ final class BiometricAuthBloc
       } else {
         emit(
           BiometricAuthState.error(
-            error: RepositoryError.fromDataSourceError(
-              NetworkError.fromException('Biometric not available'),
+            error: ErrorConverter.instance.toRepositoryError(
+              'Biometric not available',
             ),
           ),
         );
@@ -101,9 +101,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -116,7 +114,7 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final result = await _credentialsUseCase.saveCredentials(
+      final result = await _credentialStorageRepository.saveCredentials(
         email: event.email,
         password: event.password,
       );
@@ -128,9 +126,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -143,7 +139,7 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final result = await _credentialsUseCase.clearCredentials();
+      final result = await _credentialStorageRepository.clearCredentials();
       result.when(
         success: (_) => add(const CheckAvailabilityAndCredentials()),
         failure: (err) => emit(BiometricAuthState.error(error: err)),
@@ -151,9 +147,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
@@ -166,7 +160,7 @@ final class BiometricAuthBloc
     emit(const BiometricAuthState.loading());
 
     try {
-      final result = await _authenticateUseCase.callAuthenticateAndLogin(
+      final result = await _biometricAuthRepository.authenticateAndLogin(
         localizedReason: event.localizedReason,
         messages: event.messages,
       );
@@ -178,9 +172,7 @@ final class BiometricAuthBloc
     } catch (e) {
       emit(
         BiometricAuthState.error(
-          error: RepositoryError.fromDataSourceError(
-            NetworkError.fromException(e),
-          ),
+          error: ErrorConverter.instance.toRepositoryError(e),
         ),
       );
     }
