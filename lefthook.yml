@@ -9,3 +9,8 @@ pre-commit:
       glob: "*.dart"
       # Verifica el formato sin modificar (falla si está mal)
       run: dart format . --set-exit-if-changed
+
+    secrets-check:
+      glob: "*.{dart,json,properties,env,yaml,yml}"
+      exclude: "lefthook.yml"
+      run: git diff --cached --name-only -- . ":(exclude)lefthook.yml" | xargs -r grep -l -E "(password|secret|api_key)\s*[:=]" 2>/dev/null && exit 1 || exit 0
