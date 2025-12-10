@@ -283,8 +283,50 @@ The app supports multiple languages configured in [l10n.yaml](l10n.yaml):
 
 To add new translations, update the ARB files in `lib/app/l10n/`.
 
+## CI/CD Pipeline
+
+The project uses GitHub Actions for continuous integration and delivery. The workflow is defined in [`.github/workflows/flutter_ci.yml`](.github/workflows/flutter_ci.yml).
+
+### Pipeline Overview
+
+```
+┌─────────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐
+│  🛡️ Quality & Tests │────▶│  🏗️ Build APK       │────▶│  📢 Status Report   │
+│                     │     │  (if tests pass)    │     │                     │
+│  • Format check     │     │  • Decode keystore  │     │  • Summary          │
+│  • Static analysis  │     │  • Sign APK         │     │  • Final status     │
+│  • Unit tests       │     │  • Upload artifact  │     │                     │
+└─────────────────────┘     └─────────────────────┘     └─────────────────────┘
+```
+
+### Triggers
+
+| Event | Branch | Action |
+|-------|--------|--------|
+| `push` | `main` | Full pipeline |
+| `pull_request` | `develop` | Quality & Tests only |
+| `workflow_dispatch` | any | Manual trigger |
+
+### Required GitHub Secrets
+
+| Secret | Description |
+|--------|-------------|
+| `SENTRY_DSN` | Sentry error tracking DSN |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded `.jks` keystore |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_PASSWORD` | Key password |
+| `ANDROID_KEY_ALIAS` | Key alias name |
+| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded Firebase config |
+
+### Artifacts
+
+On successful builds, the signed release APK is uploaded as a GitHub artifact (`app-release`).
+
 ## Code Quality
 
 - **Analysis**: Configured via [analysis_options.yaml](analysis_options.yaml)
 - **Git Hooks**: Managed with Lefthook ([lefthook.yml](lefthook.yml))
+  - `analyze`: Runs Flutter analyzer on staged Dart files
+  - `check-format`: Verifies code formatting
+  - `secrets-check`: Prevents accidental commit of secrets
 - **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
