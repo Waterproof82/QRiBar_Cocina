@@ -1,0 +1,39 @@
+
+# 1. Importante: Archivos de sistema y configuración local
+.dart_tool/
+.pub-cache/
+.pub/
+build/
+.idea/
+.vscode/
+
+# 2. Archivos de Git (Docker no necesita el historial)
+.git/
+.gitignore
+
+# 3. Dependencias nativas sucias
+android/
+ios/
+linux/
+macos/
+web/
+windows/
+# NOTA: Si tu build necesita la carpeta 'android' para construir la APK, 
+# borra la línea 'android/' de arriba, pero mantén 'android/.gradle' abajo.
+
+# 4. Archivos generados que podrían dar conflicto
+android/.gradle
+ios/Pods
+ios/.symlinks
+
+# 5. Secretos (MUY IMPORTANTE)
+.env
+*.env.local
+key.properties
+android/key.properties
+android/app/google-services.json
+
+# 6. Archivos generados de Dart (Freezed/Json)
+# Queremos que Docker los genere desde cero para evitar conflictos
+lib/**/*.freezed.dart
+lib/**/*.g.dart
