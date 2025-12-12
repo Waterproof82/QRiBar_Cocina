@@ -4,8 +4,6 @@ import 'package:qribar_cocina/app/core/bootstrap.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/features/app/providers/providers.dart';
 
-/// The entry point of the application.
-///
 /// This function is responsible for bootstrapping the Flutter application,
 /// which includes initializing dependencies, setting up error handling,
 /// and running the main application widget.
