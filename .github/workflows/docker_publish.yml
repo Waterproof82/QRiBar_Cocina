@@ -12,13 +12,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # --- PASO OBLIGATORIO: Convertir nombre a minúsculas ---
+      # --- Convertir nombre del repo a minúsculas (Docker lo exige) ---
       - name: Get Lowercase Name
         id: get_name
         run: |
-          # Usamos el comando 'tr' de Linux para convertir a minúsculas
           REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
-          # Guardamos el resultado en los outputs de GitHub
           echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
 
       - name: Set up QEMU
@@ -39,8 +37,11 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          # AQUI REFERENCIAMOS EL PASO ANTERIOR (steps.get_name.outputs.repo_lc)
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
+          # --- AQUÍ ESTÁ EL CAMBIO IMPORTANTE ---
+          # Pasamos el secreto de GitHub a Docker
+          build-args: |
+            SENTRY_DSN_ARG=${{ secrets.SENTRY_DSN }}
 
       - name: Show image on Docker Hub
         run: |
