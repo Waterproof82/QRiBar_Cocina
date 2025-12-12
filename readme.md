@@ -374,3 +374,4 @@ On successful builds, the signed release APK is uploaded as a GitHub artifact (`
   - `check-format`: Verifies code formatting
   - `secrets-check`: Prevents accidental commit of secrets
 - **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
+- 
