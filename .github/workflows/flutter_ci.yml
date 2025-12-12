@@ -57,7 +57,7 @@ jobs:
     name: 🏗️ Build Android APK (Docker)
     runs-on: ubuntu-latest
     needs: quality_and_tests
-    if: ${{ success() && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') }}
+    if: ${{ success() && github.event_name == 'pull_request' && (github.base_ref == 'develop' || github.base_ref == 'main') }}
     timeout-minutes: 20
 
     steps:
