@@ -85,6 +85,50 @@ qribar_cocina/
 * **Responsive Design:** Adaptability to various screen sizes and device orientations.
 * **Error Monitoring:** Sentry integration for real-time error tracking and performance monitoring.
 
+
+## Reproducible Docker Build & CI/CD
+
+The project uses a reproducible Docker build for Flutter/Android, ensuring consistent APK generation across all environments and seamless integration with CI/CD and Docker Hub.
+
+### Docker Image Features
+
+* Includes Flutter SDK, Android SDK, Java (OpenJDK 17)
+* Builds your APK automatically on container run
+* Ensures reproducibility and eliminates local environment issues
+* Ready for CI/CD and Docker Hub publishing
+
+### Usage (Local)
+
+1. **Build the Docker image locally:**
+  ```bash
+  docker build -t qribar-cocina-builder .
+  ```
+2. **Run the container to generate the APK:**
+  ```bash
+  docker run --rm -v "$PWD":/app qribar-cocina-builder
+  ```
+  The APK will be generated at `build/app/outputs/flutter-apk/app-release.apk`.
+
+### CI/CD Integration & Docker Hub
+
+- The workflow `.github/workflows/docker_publish.yml` builds and pushes the image to Docker Hub on every push to `develop`.
+- The workflow `.github/workflows/flutter_ci.yml` (CI/CD): Descarga y ejecuta la imagen Docker publicada en Docker Hub (tag `develop`) para generar el APK, asegurando builds 100% reproducibles.
+
+**Required GitHub Secrets:**
+
+| Secret              | Description                  |
+|---------------------|------------------------------|
+| `DOCKERHUB_USERNAME`| Docker Hub username          |
+| `DOCKERHUB_TOKEN`   | Docker Hub access token/pass |
+
+**Image will be published as:**
+`docker pull <DOCKERHUB_USERNAME>/qribar_cocina:latest`
+
+**CI/CD APK build:**
+El workflow de CI descarga la imagen Docker y ejecuta el build del APK dentro del contenedor, subiendo el APK como artefacto.
+
+---
+
 ## Error Monitoring with Sentry
 
 The application uses [Sentry](https://sentry.io) for error tracking and performance monitoring.
@@ -330,3 +374,4 @@ On successful builds, the signed release APK is uploaded as a GitHub artifact (`
   - `check-format`: Verifies code formatting
   - `secrets-check`: Prevents accidental commit of secrets
 - **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
+- 

@@ -1,16 +1,21 @@
 pre-commit:
-  parallel: true # Ejecuta análisis y formato al mismo tiempo (más rápido)
+  parallel: true
   commands:
     analyze:
-      glob: "*.dart" # Solo se activa si hay cambios en archivos Dart
+      glob: "*.dart"
       run: flutter analyze
-    
+
     check-format:
       glob: "*.dart"
-      # Verifica el formato sin modificar (falla si está mal)
-      run: dart format . --set-exit-if-changed
+      # CORRECCIÓN: Usar {staged_files} en lugar de "." para revisar solo lo que vas a subir.
+      # Si hay un archivo mal formateado que NO has tocado, esto ya no bloqueará tu commit.
+      run: dart format --set-exit-if-changed {staged_files}
 
     secrets-check:
       glob: "*.{dart,json,properties,env,yaml,yml}"
       exclude: "lefthook.yml"
-      run: git diff --cached --name-only -- . ":(exclude)lefthook.yml" | xargs -r grep -l -E "(password|secret|api_key)\s*[:=]" 2>/dev/null && exit 1 || exit 0
+      # CORRECCIÓN: Usamos sh -c para forzar el uso de bash (funciona en Mac/Linux y Windows con Git Bash).
+      # Usamos ! grep para invertir la lógica:
+      # - Si grep encuentra algo (código 0), ! lo convierte en error (código 1) -> Bloquea el commit.
+      # - Si grep no encuentra nada (código 1), ! lo convierte en éxito (código 0) -> Pasa el commit.
+      run: sh -c '! grep -rnE "password|secret|api_key" {staged_files}'
