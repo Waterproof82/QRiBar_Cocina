@@ -12,12 +12,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 1. Agregamos un 'id' al paso (id: get_name)
-      # 2. Usamos $GITHUB_OUTPUT para guardar el valor de forma segura
+      # --- PASO OBLIGATORIO: Convertir nombre a minúsculas ---
       - name: Get Lowercase Name
         id: get_name
         run: |
+          # Usamos el comando 'tr' de Linux para convertir a minúsculas
           REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
+          # Guardamos el resultado en los outputs de GitHub
           echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
 
       - name: Set up QEMU
@@ -38,8 +39,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          # AQUI EL CAMBIO IMPORTANTE:
-          # Usamos steps.[id].outputs.[nombre_variable]
+          # AQUI REFERENCIAMOS EL PASO ANTERIOR (steps.get_name.outputs.repo_lc)
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
 
       - name: Show image on Docker Hub
