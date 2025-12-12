@@ -98,26 +98,25 @@ jobs:
   build_apk:
     name: 🏗️ Build Android APK
     runs-on: ubuntu-latest
-    # ESTO ES LA SOLUCIÓN: Espera a que ambos terminen
     needs: [quality_and_tests, build_publish_docker]
-    # Solo corre en PRs a develop/main o pushes a main, y si lo anterior fue exitoso
     if: ${{ success() }}
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
 
-      # Necesitamos volver a calcular el nombre en minúsculas para el pull
+      # Recalcular nombre (necesario)
       - name: Get Lowercase Name
         id: get_name
         run: |
           REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
           echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
 
-      - name: Create .env file
-        run: echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" > .env
+      # Nota: NO creamos .env aquí. La imagen Docker ya tiene el código 
+      # compilado con los secretos de Sentry dentro.
 
-      # --- CONFIGURACIÓN DE SECRETOS (Keystore y Firebase) ---
+      # --- CREACIÓN DE FICHEROS DE CLAVES (Keystore y Firebase) ---
+      # Estos ficheros son ignorados por Dockerfile, así que hay que inyectarlos ahora.
       - name: Decode Keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
@@ -133,25 +132,39 @@ jobs:
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # --- USAR LA IMAGEN DOCKER RECIÉN CREADA ---
+      # --- USAR LA IMAGEN DOCKER ---
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Ya no hace falta el "check if exists" porque 'needs' garantiza que se creó
       - name: Build APK using Docker image
         run: |
           IMAGE_TAG="${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest"
           echo "Pulling image: $IMAGE_TAG"
           docker pull $IMAGE_TAG
-          docker run --rm -v "$PWD":/app $IMAGE_TAG
+          
+          # CORRECCIÓN CRÍTICA AQUÍ:
+          # 1. Creamos carpeta build localmente para que tenga permisos correctos
+          mkdir -p build
+          
+          # 2. Montamos SOLO los archivos necesarios, NO todo el código fuente.
+          # - Montamos 'build' para sacar el APK.
+          # - Montamos las claves en sus rutas exactas.
+          docker run --rm \
+            -v "$PWD/build:/app/build" \
+            -v "$PWD/android/key.properties:/app/android/key.properties" \
+            -v "$PWD/android/app/upload-keystore.jks:/app/android/app/upload-keystore.jks" \
+            -v "$PWD/android/app/google-services.json:/app/android/app/google-services.json" \
+            $IMAGE_TAG
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release
+          # La ruta puede variar ligeramente según tu script build_apk.sh
+          # Normalmente es esta:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # -----------------------------------------------------------------
