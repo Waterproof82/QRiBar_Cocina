@@ -8,11 +8,17 @@ on:
 jobs:
   build-publish-docker:
     runs-on: ubuntu-latest
-    env:
-      IMAGE_NAME: ${{ github.repository }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      # 1. Agregamos un 'id' al paso (id: get_name)
+      # 2. Usamos $GITHUB_OUTPUT para guardar el valor de forma segura
+      - name: Get Lowercase Name
+        id: get_name
+        run: |
+          REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -32,9 +38,10 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
+          # AQUI EL CAMBIO IMPORTANTE:
+          # Usamos steps.[id].outputs.[nombre_variable]
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
 
       - name: Show image on Docker Hub
         run: |
-          echo "Image published: https://hub.docker.com/r/${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest"
-          
+          echo "Image published: https://hub.docker.com/r/${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest"
