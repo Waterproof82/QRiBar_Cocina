@@ -327,40 +327,70 @@ The app supports multiple languages configured in [l10n.yaml](l10n.yaml):
 
 To add new translations, update the ARB files in `lib/app/l10n/`.
 
+
 ## CI/CD Pipeline
 
-The project uses GitHub Actions for continuous integration and delivery. The workflow is defined in [`.github/workflows/flutter_ci.yml`](.github/workflows/flutter_ci.yml).
+The project uses GitHub Actions for continuous integration and delivery. The main workflow is defined in [`.github/workflows/ci_cd_pipeline.yml`](.github/workflows/ci_cd_pipeline.yml).
 
 ### Pipeline Overview
 
 ```
-┌─────────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐
-│  🛡️ Quality & Tests │────▶│  🏗️ Build APK       │────▶│  📢 Status Report   │
-│                     │     │  (if tests pass)    │     │                     │
-│  • Format check     │     │  • Decode keystore  │     │  • Summary          │
-│  • Static analysis  │     │  • Sign APK         │     │  • Final status     │
-│  • Unit tests       │     │  • Upload artifact  │     │                     │
-└─────────────────────┘     └─────────────────────┘     └─────────────────────┘
+┌────────────────────────────┐
+│  🛡️ Quality & Tests        │
+│  • Format check            │
+│  • Static analysis         │
+│  • Unit tests              │
+└─────────────┬──────────────┘
+              │
+              │
+┌─────────────▼──────────────┐
+│  🐳 Build & Push Docker    │
+│  • Build Docker image      │
+│  • Push to Docker Hub      │
+└─────────────┬──────────────┘
+              │
+              │
+┌─────────────▼──────────────┐
+│  🏗️ Build APK (Docker)     │
+│  • Pull Docker image       │
+│  • Decode keystore         │
+│  • Inject secrets          │
+│  • Build APK in container  │
+│  • Upload artifact         │
+└─────────────┬──────────────┘
+              │
+              │
+┌─────────────▼──────────────┐
+│  📢 Status Report          │
+│  • Summary & final status  │
+└────────────────────────────┘
 ```
+
+**Key points:**
+- The Docker image is built and pushed before the APK build job.
+- The APK is built inside the published Docker image, ensuring a reproducible environment.
+- The Status Report job summarizes the results of all previous jobs.
 
 ### Triggers
 
-| Event | Branch | Action |
-|-------|--------|--------|
-| `push` | `main` | Full pipeline |
-| `pull_request` | `develop` | Quality & Tests only |
-| `workflow_dispatch` | any | Manual trigger |
+| Event             | Branch    | Action                        |
+|-------------------|-----------|-------------------------------|
+| `push`            | `main`    | Full pipeline                 |
+| `pull_request`    | `develop` | Quality & Tests, Docker build |
+| `workflow_dispatch` | any     | Manual trigger                |
 
 ### Required GitHub Secrets
 
-| Secret | Description |
-|--------|-------------|
-| `SENTRY_DSN` | Sentry error tracking DSN |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded `.jks` keystore |
-| `ANDROID_STORE_PASSWORD` | Keystore password |
-| `ANDROID_KEY_PASSWORD` | Key password |
-| `ANDROID_KEY_ALIAS` | Key alias name |
+| Secret                     | Description                        |
+|----------------------------|------------------------------------|
+| `SENTRY_DSN`               | Sentry error tracking DSN           |
+| `ANDROID_KEYSTORE_BASE64`  | Base64-encoded `.jks` keystore      |
+| `ANDROID_STORE_PASSWORD`   | Keystore password                   |
+| `ANDROID_KEY_PASSWORD`     | Key password                        |
+| `ANDROID_KEY_ALIAS`        | Key alias name                      |
 | `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded Firebase config |
+| `DOCKERHUB_USERNAME`       | Docker Hub username                 |
+| `DOCKERHUB_TOKEN`          | Docker Hub access token/pass        |
 
 ### Artifacts
 
@@ -374,4 +404,3 @@ On successful builds, the signed release APK is uploaded as a GitHub artifact (`
   - `check-format`: Verifies code formatting
   - `secrets-check`: Prevents accidental commit of secrets
 - **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
-- 

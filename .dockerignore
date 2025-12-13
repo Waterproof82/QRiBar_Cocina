@@ -1,0 +1,40 @@
+# 1. Importante: Archivos de sistema y configuración local (windows/mac)
+.dart_tool/
+.pub-cache/
+.pub/
+build/
+.idea/
+.vscode/
+
+# 2. Archivos de Git
+.git/
+.gitignore
+
+# 3. Dependencias nativas de OTRAS plataformas
+# (Borramos 'android/' de aquí porque SI lo necesitamos para compilar el APK)
+ios/
+linux/
+macos/
+web/
+windows/
+
+# 4. Archivos generados/caché de Android (Estos SI hay que borrarlos)
+# Queremos el código fuente de android, pero NO la carpeta .gradle sucia de tu PC
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+
+# 5. Secretos
+.env
+*.env.local
+key.properties
+android/key.properties
+android/app/google-services.json
+
+# 6. Archivos generados de Dart
+lib/**/*.freezed.dart
+lib/**/*.g.dart
+
+# 7. Lockfile (Recomendado ignorarlo si cambias de OS host a Linux container)
+pubspec.lock
