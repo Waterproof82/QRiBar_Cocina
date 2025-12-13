@@ -9,7 +9,7 @@ on:
 
 jobs:
   # -----------------------------------------------------------------
-  # JOB 1: CALIDAD Y TESTS (Flutter nativo)
+  # JOB 1: QUALITY AND TESTS (Native Flutter)
   # -----------------------------------------------------------------
   quality_and_tests:
     name: 🛡️ Quality & Tests
@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Creamos .env dummy para que los tests compilen (el real va en Docker)
+      # Create dummy .env so tests compile (real one is in Docker)
       - name: Create .env file for tests
         run: echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" > .env
 
@@ -50,8 +50,8 @@ jobs:
         run: flutter test --no-pub
 
   # -----------------------------------------------------------------
-  # JOB 2: CONSTRUIR Y PUBLICAR DOCKER
-  # (Se ejecuta en paralelo con los tests)
+  # JOB 2: BUILD AND PUBLISH DOCKER
+  # (Runs in parallel with tests)
   # -----------------------------------------------------------------
   build_publish_docker:
     name: 🐳 Build & Push Docker
@@ -85,13 +85,13 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
-          # Inyectamos el secreto para que quede compilado en la imagen
+          # Inject secret so it is compiled into the image
           build-args: |
             SENTRY_DSN_ARG=${{ secrets.SENTRY_DSN }}
 
   # -----------------------------------------------------------------
-  # JOB 3: CONSTRUCCIÓN APK (Android)
-  # (Espera a que Tests y Docker terminen exitosamente)
+  # JOB 3: APK BUILD (Android)
+  # (Waits for Tests and Docker to finish successfully)
   # -----------------------------------------------------------------
   build_apk:
     name: 🏗️ Build Android APK
@@ -103,14 +103,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Recalcular nombre del repo para el pull
+      # Recalculate repo name for pull
       - name: Get Lowercase Name
         id: get_name
         run: |
           REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
           echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
 
-      # --- INYECCIÓN DE CLAVES DE FIRMA Y FIREBASE ---
+      # --- SIGNING KEYS AND FIREBASE INJECTION ---
       - name: Decode Keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
@@ -126,7 +126,7 @@ jobs:
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # --- EJECUCIÓN DEL CONTENEDOR ---
+      # --- CONTAINER EXECUTION ---
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
@@ -139,13 +139,13 @@ jobs:
           echo "Pulling image: $IMAGE_TAG"
           docker pull $IMAGE_TAG
           
-          # 1. Crear carpeta build local para asignar permisos
+          # 1. Create local build folder to set permissions
           mkdir -p build
           
-          # 2. EJECUTAR DOCKER (CORREGIDO)
-          # -v build:/app/build -> Sacar el APK generado
-          # -v android/... -> Meter las llaves que acabamos de crear
-          # IMPORTANTE: NO montamos la carpeta raíz ($PWD:/app), eso rompía el código generado.
+          # 2. RUN DOCKER (FIXED)
+          # -v build:/app/build -> Extract generated APK
+          # -v android/... -> Inject the keys we just created
+          # IMPORTANT: DO NOT mount the root folder ($PWD:/app), that broke the generated code.
           docker run --rm \
             -v "$PWD/build:/app/build" \
             -v "$PWD/android/key.properties:/app/android/key.properties" \
@@ -160,7 +160,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # -----------------------------------------------------------------
-  # JOB 4: REPORTE FINAL Y URL
+  # JOB 4: FINAL REPORT AND URL
   # -----------------------------------------------------------------
   status_report:
     name: 📢 Status Report
@@ -170,23 +170,18 @@ jobs:
     steps:
       - name: Check Workflow Status
         run: |
-          echo "📊 RESUMEN DEL WORKFLOW"
+          echo "📊 WORKFLOW SUMMARY"
           echo "--------------------------------"
           echo "🛡️ Tests:        ${{ needs.quality_and_tests.result }}"
           echo "🐳 Docker:       ${{ needs.build_publish_docker.result }}"
           echo "🏗️ APK Build:    ${{ needs.build_apk.result }}"
           echo "--------------------------------"
           echo ""
-          echo "🔗 URL DE LA EJECUCIÓN (Descarga el APK aquí):"
-          echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          echo ""
-          echo "--------------------------------"
-          
           if [ "${{ needs.quality_and_tests.result }}" == "failure" ] || \
              [ "${{ needs.build_publish_docker.result }}" == "failure" ] || \
              [ "${{ needs.build_apk.result }}" == "failure" ]; then
-            echo "❌ El proceso ha fallado."
+            echo "❌ The process has failed."
             exit 1
           else
-            echo "✅ Todo ha salido bien."
+            echo "✅ Everything went well."
           fi
