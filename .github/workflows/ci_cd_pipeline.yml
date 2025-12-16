@@ -65,7 +65,7 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           command: test
-          args: --severity-threshold=high --all-projects
+          args: --severity-threshold=high --file=pubspec.lock
 
       # 2. MONITOR (Solo en Push a Main)
       # No bloquea, solo reporta para vigilancia continua
@@ -76,7 +76,7 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           command: monitor
-          args: --all-projects --project-name="Flutter-App-Production"
+          args: --file=pubspec.lock --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
