@@ -33,7 +33,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # MEJORA: Uso de Here-Doc para .env limpio y escalable
       - name: Create .env file for tests
         run: |
           cat <<EOF > .env
@@ -53,10 +52,10 @@ jobs:
         run: flutter test --no-pub
 
       # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (FIXED)
-      # Solución al error SNYK-CLI-0000:
-      # 1. Usamos instalación nativa (npm)
-      # 2. Usamos --all-projects en lugar de --file para auto-detección
+      # 🛡️ SNYK SECURITY INTEGRATION (EXCLUDE NATIVE)
+      # Solución al error de Gradle:
+      # Excluimos explícitamente las carpetas 'android' e 'ios' para
+      # evitar que Snyk intente ejecutar builds nativos sin las claves.
       # =================================================================
       
       # 1. INSTALACIÓN NATIVA
@@ -70,15 +69,15 @@ jobs:
       # 3. GATEKEEPER (Solo en PRs hacia Develop)
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
-        # Usamos --all-projects para que Snyk encuentre pubspec.yaml + .lock automáticamente
+        # --exclude=android,ios evita que Gradle intente ejecutarse y fallar por falta de key.properties
         run: |
-          snyk test --severity-threshold=high --all-projects
+          snyk test --severity-threshold=high --all-projects --exclude=android,ios
 
       # 4. MONITOR (Solo en Push a Main)
       - name: Snyk Production Monitor
         if: github.event_name == 'push'
         run: |
-          snyk monitor --all-projects --project-name="Flutter-App-Production"
+          snyk monitor --all-projects --exclude=android,ios --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
