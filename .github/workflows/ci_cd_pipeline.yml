@@ -52,10 +52,10 @@ jobs:
         run: flutter test --no-pub
 
       # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (ROBUST "SILVER BULLET" FIX)
+      # 🛡️ SNYK SECURITY INTEGRATION (FULL MOCK FIX)
       # =================================================================
       
-      # 1. INSTALACIÓN BINARIA (Soluciona problemas de detección de NPM)
+      # 1. INSTALACIÓN BINARIA
       - name: Install Snyk CLI (Binary)
         run: |
           curl --compressed https://static.snyk.io/cli/latest/snyk-linux -o snyk
@@ -66,18 +66,29 @@ jobs:
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
 
-      # 3. FIX DE INFRAESTRUCTURA (STUBBING)
-      # Creamos archivos vacíos. Esto permite que Gradle (invocado por Snyk)
-      # encuentre los archivos y NO falle, aunque estén vacíos.
+      # 3. FIX DE INFRAESTRUCTURA (MOCKING DE DATOS)
+      # Ya no hacemos solo 'touch'. Rellenamos los archivos con datos falsos
+      # para que Gradle pueda leer variables como 'storeFile' sin devolver null.
       - name: Create Dummy Android Keys
         run: |
           mkdir -p android/app
-          touch android/key.properties
+          
+          # 1. Creamos un keystore vacío físico para que Gradle lo encuentre
+          touch android/app/upload-keystore.jks
+          
+          # 2. Rellenamos key.properties con referencias a ese archivo falso
+          cat <<EOF > android/key.properties
+          storePassword=dummy_password
+          keyPassword=dummy_password
+          keyAlias=dummy_alias
+          storeFile=upload-keystore.jks
+          EOF
+          
+          # 3. Archivos opcionales que a veces causan ruido
           touch android/local.properties
-          touch android/app/google-services.json
+          echo "{}" > android/app/google-services.json
 
       # 4. GATEKEEPER (PR)
-      # Usamos --all-projects. Como ya existen los dummy files, Gradle no explota.
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
         run: |
