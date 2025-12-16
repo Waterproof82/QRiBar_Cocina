@@ -57,7 +57,10 @@ jobs:
       # 1. GATEKEEPER (Solo en PRs hacia Develop)
       # Bloquea el merge si hay vulnerabilidades Altas/Críticas
       - name: List files for debug (Snyk)
-        run: ls -l
+        run: |
+          ls -l
+          cat pubspec.yaml
+          cat pubspec.lock
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
         uses: snyk/actions/node@master
@@ -65,7 +68,7 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           command: test
-          args: --severity-threshold=high --file=pubspec.lock
+          args: --severity-threshold=high --file=pubspec.lock --source=dart
 
       # 2. MONITOR (Solo en Push a Main)
       # No bloquea, solo reporta para vigilancia continua
@@ -76,7 +79,7 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           command: monitor
-          args: --file=pubspec.lock --project-name="Flutter-App-Production"
+          args: --file=pubspec.lock --project-name="Flutter-App-Production" --source=dart
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
