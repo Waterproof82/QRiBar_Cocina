@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:firebase_database/firebase_database.dart';
+import 'package:qribar_cocina/app/enums/db_path.dart';
 import 'package:qribar_cocina/app/types/errors/converters/error_converter.dart';
 import 'package:qribar_cocina/app/types/result.dart';
 import 'package:qribar_cocina/data/data_sources/local/id_bar_reader.dart';
@@ -72,12 +73,12 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
 
   @override
   Stream<FirebaseChangeDto> get rawProductsStream {
-    final ref = _database.ref('productos/$_idBar');
+    final ref = _database.ref(DbPath.products.withId(_idBar));
 
     return _streamFactory.createStream(
       ref: ref,
       config: CachedStreamConfig(
-        dataKey: 'productos',
+        dataKey: DbPath.products.path,
         mapper: _productMapper.mapEvent,
       ),
     );
@@ -85,12 +86,14 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
 
   @override
   Stream<FirebaseChangeDto> get rawCategoriesStream {
-    final ref = _database.ref('ficha_local/$_idBar/categoria_productos');
+    final ref = _database.ref(
+      DbPath.localSheet.nested(_idBar, DbPath.categoryProducts),
+    );
 
     return _streamFactory.createStream(
       ref: ref,
       config: CachedStreamConfig(
-        dataKey: 'categorias',
+        dataKey: DbPath.categories.path,
         mapper: _categoryMapper.mapEvent,
       ),
     );
@@ -98,19 +101,19 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
 
   @override
   Stream<FirebaseChangeDto> get rawOrdersStream {
-    final ref = _database.ref('gestion_pedidos/$_idBar');
+    final ref = _database.ref(DbPath.ordersManagement.withId(_idBar));
 
     return _ordersStreamFactory.createStream(ref: ref);
   }
 
   @override
   Stream<FirebaseChangeDto> get rawTablesStream {
-    final ref = _database.ref('gestion_local/$_idBar');
+    final ref = _database.ref(DbPath.localManagement.withId(_idBar));
 
     return _streamFactory.createStream(
       ref: ref,
       config: CachedStreamConfig(
-        dataKey: 'mesas',
+        dataKey: DbPath.tables.path,
         mapper:
             _categoryMapper.mapEvent, // Las mesas usan el mismo mapper simple
       ),
@@ -138,7 +141,9 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
     required String nuevoEstado,
   }) async {
     try {
-      final ref = _database.ref('gestion_pedidos/$_idBar/$mesa/$idPedido');
+      final ref = _database.ref(
+        '${DbPath.ordersManagement.withId(_idBar)}/$mesa/$idPedido',
+      );
       await ref.update({'estado_linea': nuevoEstado});
       return const Result.success(null);
     } catch (error) {
@@ -153,7 +158,9 @@ final class ListenersRemoteDataSourceImpl implements ListenersRemoteDataSource {
     required bool enMarcha,
   }) async {
     try {
-      final ref = _database.ref('gestion_pedidos/$_idBar/$mesa/$idPedido');
+      final ref = _database.ref(
+        '${DbPath.ordersManagement.withId(_idBar)}/$mesa/$idPedido',
+      );
       await ref.update({'en_marcha': enMarcha});
       return const Result.success(null);
     } catch (error) {
