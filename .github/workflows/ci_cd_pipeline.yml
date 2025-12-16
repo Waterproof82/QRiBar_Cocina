@@ -53,12 +53,13 @@ jobs:
         run: flutter test --no-pub
 
       # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (NATIVE CLI FIX)
+      # 🛡️ SNYK SECURITY INTEGRATION (FIXED)
       # Solución al error SNYK-CLI-0000:
-      # Instalamos Snyk en el mismo entorno que Flutter (Nativo)
+      # 1. Usamos instalación nativa (npm)
+      # 2. Usamos --all-projects en lugar de --file para auto-detección
       # =================================================================
       
-      # 1. INSTALACIÓN NATIVA (npm viene en ubuntu-latest)
+      # 1. INSTALACIÓN NATIVA
       - name: Install Snyk CLI
         run: npm install -g snyk
 
@@ -69,15 +70,15 @@ jobs:
       # 3. GATEKEEPER (Solo en PRs hacia Develop)
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
-        # continue-on-error: false # (Por defecto es false, bloqueará si falla)
+        # Usamos --all-projects para que Snyk encuentre pubspec.yaml + .lock automáticamente
         run: |
-          snyk test --severity-threshold=high --file=pubspec.lock
+          snyk test --severity-threshold=high --all-projects
 
       # 4. MONITOR (Solo en Push a Main)
       - name: Snyk Production Monitor
         if: github.event_name == 'push'
         run: |
-          snyk monitor --file=pubspec.lock --project-name="Flutter-App-Production"
+          snyk monitor --all-projects --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
