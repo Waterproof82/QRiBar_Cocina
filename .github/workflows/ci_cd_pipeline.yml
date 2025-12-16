@@ -33,9 +33,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Create dummy .env so tests compile (real one is in Docker)
+      # MEJORA: Uso de Here-Doc para .env limpio y escalable
       - name: Create .env file for tests
-        run: echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" > .env
+        run: |
+          cat <<EOF > .env
+          SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+          EOF
 
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
@@ -50,36 +53,31 @@ jobs:
         run: flutter test --no-pub
 
       # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (Added Here for Efficiency)
-      # Se ejecuta SOLO si los tests pasaron (Ahorro de créditos)
+      # 🛡️ SNYK SECURITY INTEGRATION (NATIVE CLI FIX)
+      # Solución al error SNYK-CLI-0000:
+      # Instalamos Snyk en el mismo entorno que Flutter (Nativo)
       # =================================================================
       
-      # 1. GATEKEEPER (Solo en PRs hacia Develop)
-      # Bloquea el merge si hay vulnerabilidades Altas/Críticas
-      - name: List files for debug (Snyk)
-        run: |
-          ls -l
-          cat pubspec.yaml
-          cat pubspec.lock
+      # 1. INSTALACIÓN NATIVA (npm viene en ubuntu-latest)
+      - name: Install Snyk CLI
+        run: npm install -g snyk
+
+      # 2. AUTENTICACIÓN
+      - name: Authenticate Snyk
+        run: snyk auth ${{ secrets.SNYK_TOKEN }}
+
+      # 3. GATEKEEPER (Solo en PRs hacia Develop)
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
-        uses: snyk/actions/node@master
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          command: test
-          args: --severity-threshold=high --file=pubspec.lock --source=dart
+        # continue-on-error: false # (Por defecto es false, bloqueará si falla)
+        run: |
+          snyk test --severity-threshold=high --file=pubspec.lock
 
-      # 2. MONITOR (Solo en Push a Main)
-      # No bloquea, solo reporta para vigilancia continua
+      # 4. MONITOR (Solo en Push a Main)
       - name: Snyk Production Monitor
         if: github.event_name == 'push'
-        uses: snyk/actions/node@master
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          command: monitor
-          args: --file=pubspec.lock --project-name="Flutter-App-Production" --source=dart
+        run: |
+          snyk monitor --file=pubspec.lock --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
@@ -117,7 +115,6 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
-          # Inject secret so it is compiled into the image
           build-args: |
             SENTRY_DSN_ARG=${{ secrets.SENTRY_DSN }}
 
@@ -135,7 +132,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Recalculate repo name for pull
       - name: Get Lowercase Name
         id: get_name
         run: |
@@ -171,13 +167,8 @@ jobs:
           echo "Pulling image: $IMAGE_TAG"
           docker pull $IMAGE_TAG
           
-          # 1. Create local build folder to set permissions
           mkdir -p build
           
-          # 2. RUN DOCKER (FIXED)
-          # -v build:/app/build -> Extract generated APK
-          # -v android/... -> Inject the keys we just created
-          # IMPORTANT: DO NOT mount the root folder ($PWD:/app), that broke the generated code.
           docker run --rm \
             -v "$PWD/build:/app/build" \
             -v "$PWD/android/key.properties:/app/android/key.properties" \
@@ -208,7 +199,7 @@ jobs:
           echo "🐳 Docker:       ${{ needs.build_publish_docker.result }}"
           echo "🏗️ APK Build:    ${{ needs.build_apk.result }}"
           echo "--------------------------------"
-          echo ""
+          
           if [ "${{ needs.quality_and_tests.result }}" == "failure" ] || \
              [ "${{ needs.build_publish_docker.result }}" == "failure" ] || \
              [ "${{ needs.build_apk.result }}" == "failure" ]; then
