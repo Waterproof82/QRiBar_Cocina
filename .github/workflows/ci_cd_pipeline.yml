@@ -9,10 +9,10 @@ on:
 
 jobs:
   # -----------------------------------------------------------------
-  # JOB 1: QUALITY AND TESTS (Native Flutter)
+  # JOB 1: QUALITY, TESTS & SECURITY (Native Flutter)
   # -----------------------------------------------------------------
   quality_and_tests:
-    name: 🛡️ Quality & Tests
+    name: 🛡️ Quality, Tests & Security
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,6 +48,33 @@ jobs:
 
       - name: Run Flutter tests
         run: flutter test --no-pub
+
+      # =================================================================
+      # 🛡️ SNYK SECURITY INTEGRATION (Added Here for Efficiency)
+      # Se ejecuta SOLO si los tests pasaron (Ahorro de créditos)
+      # =================================================================
+      
+      # 1. GATEKEEPER (Solo en PRs hacia Develop)
+      # Bloquea el merge si hay vulnerabilidades Altas/Críticas
+      - name: Snyk Security Gate (Test)
+        if: github.event_name == 'pull_request'
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: test
+          args: --severity-threshold=high --file=pubspec.lock
+
+      # 2. MONITOR (Solo en Push a Main)
+      # No bloquea, solo reporta para vigilancia continua
+      - name: Snyk Production Monitor
+        if: github.event_name == 'push'
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: monitor
+          args: --file=pubspec.lock --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
@@ -172,7 +199,7 @@ jobs:
         run: |
           echo "📊 WORKFLOW SUMMARY"
           echo "--------------------------------"
-          echo "🛡️ Tests:        ${{ needs.quality_and_tests.result }}"
+          echo "🛡️ Tests & Sec:  ${{ needs.quality_and_tests.result }}"
           echo "🐳 Docker:       ${{ needs.build_publish_docker.result }}"
           echo "🏗️ APK Build:    ${{ needs.build_apk.result }}"
           echo "--------------------------------"
