@@ -52,32 +52,42 @@ jobs:
         run: flutter test --no-pub
 
       # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (EXCLUDE NATIVE)
-      # Solución al error de Gradle:
-      # Excluimos explícitamente las carpetas 'android' e 'ios' para
-      # evitar que Snyk intente ejecutar builds nativos sin las claves.
+      # 🛡️ SNYK SECURITY INTEGRATION (ROBUST "SILVER BULLET" FIX)
       # =================================================================
       
-      # 1. INSTALACIÓN NATIVA
-      - name: Install Snyk CLI
-        run: npm install -g snyk
+      # 1. INSTALACIÓN BINARIA (Soluciona problemas de detección de NPM)
+      - name: Install Snyk CLI (Binary)
+        run: |
+          curl --compressed https://static.snyk.io/cli/latest/snyk-linux -o snyk
+          chmod +x ./snyk
+          sudo mv ./snyk /usr/local/bin/
 
       # 2. AUTENTICACIÓN
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
 
-      # 3. GATEKEEPER (Solo en PRs hacia Develop)
+      # 3. FIX DE INFRAESTRUCTURA (STUBBING)
+      # Creamos archivos vacíos. Esto permite que Gradle (invocado por Snyk)
+      # encuentre los archivos y NO falle, aunque estén vacíos.
+      - name: Create Dummy Android Keys
+        run: |
+          mkdir -p android/app
+          touch android/key.properties
+          touch android/local.properties
+          touch android/app/google-services.json
+
+      # 4. GATEKEEPER (PR)
+      # Usamos --all-projects. Como ya existen los dummy files, Gradle no explota.
       - name: Snyk Security Gate (Test)
         if: github.event_name == 'pull_request'
-        # --exclude=android,ios evita que Gradle intente ejecutarse y fallar por falta de key.properties
         run: |
-          snyk test --severity-threshold=high --all-projects --exclude=android,ios
+          snyk test --all-projects --severity-threshold=high
 
-      # 4. MONITOR (Solo en Push a Main)
+      # 5. MONITOR (Main)
       - name: Snyk Production Monitor
         if: github.event_name == 'push'
         run: |
-          snyk monitor --all-projects --exclude=android,ios --project-name="Flutter-App-Production"
+          snyk monitor --all-projects --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
   # JOB 2: BUILD AND PUBLISH DOCKER
