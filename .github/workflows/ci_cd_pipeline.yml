@@ -51,7 +51,6 @@ jobs:
 
   # -----------------------------------------------------------------
   # JOB 2: SECURITY CHECK (SNYK)
-  # (Se ejecuta en paralelo a los tests)
   # -----------------------------------------------------------------
   snyk_security:
     name: 👁️ Snyk Security Scan
@@ -60,7 +59,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      # Snyk necesita resolver dependencias de Flutter
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
@@ -77,7 +75,7 @@ jobs:
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
 
-      # 3. FIX INFRAESTRUCTURA (Mocking de Archivos Android)
+      # 3. FIX INFRAESTRUCTURA
       - name: Create Dummy Android Keys
         run: |
           mkdir -p android/app
@@ -106,14 +104,12 @@ jobs:
   build_apk:
     name: 🏗️ Build Android APK
     runs-on: ubuntu-latest
-    # 🔥 PROTECCIÓN: Espera a que TESTS y SEGURIDAD pasen.
     needs: [quality_and_tests, snyk_security]
     if: ${{ success() }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       
-      # 1. SETUP NATIVO (Java + Flutter)
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -125,12 +121,18 @@ jobs:
       
       - run: flutter pub get
 
-      # ✅ FIX: Generar archivos necesarios (freezed, json_serializable, etc.)
-      # Esto crea el archivo 'result.freezed.dart' que faltaba
+      # ✅ PASO 1 AÑADIDO: Crear el archivo .env (Requerido por Envied)
+      - name: Create .env file
+        run: |
+          cat <<EOF > .env
+          SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+          EOF
+
+      # ✅ PASO 2 AÑADIDO: Generar archivos (Requerido por Freezed/JsonSerializable)
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
       
-      # 2. INYECCIÓN DE SECRETOS (Keys Reales)
+      # INYECCIÓN DE SECRETOS (Keys Reales)
       - name: Decode Keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
 
@@ -144,7 +146,7 @@ jobs:
       - name: Create google-services.json
         run: echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # 3. BUILD NATIVO
+      # BUILD NATIVO
       - name: Build APK (Native)
         run: flutter build apk --release
       
@@ -179,8 +181,7 @@ jobs:
             echo "✅ Everything went well."
           fi
 
- # JOB 2: BUILD AND PUBLISH DOCKER
-  # (Runs in parallel with tests)
+ # JOB LEGACY: DOCKER (Comentado)
   # -----------------------------------------------------------------
   # build_publish_docker:
   #     name: 🐳 Build & Push Docker
