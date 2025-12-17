@@ -10,9 +10,10 @@ on:
 jobs:
   # -----------------------------------------------------------------
   # JOB ÚNICO: VALIDATE & BUILD
+  # (Todo en una máquina para velocidad máxima + seguridad secuencial)
   # -----------------------------------------------------------------
   validate_and_build:
-    name: 🚀 Quality, Security & Build
+    name: 🚀 Quality, Test, Security & Build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -58,37 +59,30 @@ jobs:
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
 
-      # 5. TESTS
+      # 5. TESTS (Si falla, se detiene todo)
       - name: Analyze code
         run: flutter analyze --fatal-infos --fatal-warnings
       
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      # ✅ FIX INFRAESTRUCTURA: MOCKING DE CLAVES PARA SNYK
-      # Snyk necesita que Gradle compile la configuración. Gradle fallará si no
-      # encuentra el archivo key.properties o el keystore, así que creamos unos falsos temporalmente.
+      # ✅ FIX CRÍTICO: MOCKING DE CLAVES PARA SNYK
+      # Creamos claves falsas ahora para que Gradle no falle al analizar dependencias.
+      # Luego las sobrescribiremos con las reales antes del build.
       - name: Create Dummy Android Keys (For Snyk)
         run: |
           mkdir -p android/app
-          
-          # 1. Keystore vacío para que Gradle no devuelva null
           touch android/app/upload-keystore.jks
-          
-          # 2. key.properties apuntando al keystore falso
           cat <<EOF > android/key.properties
           storePassword=dummy
           keyPassword=dummy
           keyAlias=dummy
           storeFile=upload-keystore.jks
           EOF
-          
-          # 3. Otros archivos necesarios
           touch android/local.properties
           echo "{}" > android/app/google-services.json
 
       # 6. ANÁLISIS DE SEGURIDAD (GATE)
-      # Ahora Gradle funcionará porque encontrará los archivos "Dummy" creados arriba
       - name: Snyk Security Gate (PR)
         if: github.event_name == 'pull_request' && success()
         run: snyk test --all-projects --severity-threshold=high
@@ -98,11 +92,10 @@ jobs:
         run: snyk monitor --all-projects --project-name="Flutter-App-Production"
 
       # =========================================================
-      # 🛑 ZONA DE BUILD
+      # 🛑 ZONA DE BUILD (Solo llegamos aquí si Tests y Snyk pasaron)
       # =========================================================
 
-      # 7. PREPARAR CLAVES REALES (Sobrescriben las Dummy)
-      # Nota: Usamos ">" para sobrescribir los archivos falsos con los datos reales
+      # 7. INYECTAR CLAVES REALES (Sobrescriben las Dummy)
       - name: Decode Keystore
         if: success()
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
@@ -132,7 +125,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # -----------------------------------------------------------------
-  # REPORT
+  # REPORT (Formato detallado recuperado)
   # -----------------------------------------------------------------
   status_report:
     name: 📢 Status Report
@@ -140,10 +133,19 @@ jobs:
     needs: [validate_and_build]
     if: always()
     steps:
-      - run: |
+      - name: Check Workflow Status
+        run: |
+          echo "📊 WORKFLOW SUMMARY"
+          echo "--------------------------------"
+          # Al ser un job monolítico, el resultado aplica a todas las fases internas
+          echo "🛡️ Unit Tests: ${{ needs.validate_and_build.result }}"
+          echo "👁️ Security:   ${{ needs.validate_and_build.result }}"
+          echo "🏗️ APK:        ${{ needs.validate_and_build.result }}"
+          echo "--------------------------------"
+          
           if [ "${{ needs.validate_and_build.result }}" == "failure" ]; then
-            echo "❌ Failed."
+            echo "❌ The process has failed."
             exit 1
           else
-            echo "✅ Success."
+            echo "✅ Everything went well."
           fi
