@@ -10,7 +10,6 @@ on:
 jobs:
   # -----------------------------------------------------------------
   # JOB ÚNICO: VALIDATE & BUILD
-  # Ejecuta todo en orden en la misma máquina para máxima eficiencia.
   # -----------------------------------------------------------------
   validate_and_build:
     name: 🚀 Quality, Security & Build
@@ -35,7 +34,7 @@ jobs:
           key: ${{ runner.os }}-pubcache-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: ${{ runner.os }}-pubcache-
       
-      # 2. INSTALAR DEPENDENCIAS (Solo una vez)
+      # 2. INSTALAR DEPENDENCIAS
       - name: Install dependencies
         run: flutter pub get
 
@@ -55,35 +54,55 @@ jobs:
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
 
-      # 4. GENERAR CÓDIGO (Necesario para Tests y para Build)
+      # 4. GENERAR CÓDIGO
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
 
-      # 5. EJECUTAR TESTS UNITARIOS
-      # Si falla aquí, se detiene todo.
+      # 5. TESTS
       - name: Analyze code
         run: flutter analyze --fatal-infos --fatal-warnings
       
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      # 6. EJECUTAR ANÁLISIS DE SEGURIDAD (GATE)
-      # 🔥 AQUÍ ESTÁ EL CAMBIO: Snyk corre ANTES del build.
-      # Si encuentra vulnerabilidades altas, FALLA y NO SE HACE EL BUILD.
+      # ✅ FIX INFRAESTRUCTURA: MOCKING DE CLAVES PARA SNYK
+      # Snyk necesita que Gradle compile la configuración. Gradle fallará si no
+      # encuentra el archivo key.properties o el keystore, así que creamos unos falsos temporalmente.
+      - name: Create Dummy Android Keys (For Snyk)
+        run: |
+          mkdir -p android/app
+          
+          # 1. Keystore vacío para que Gradle no devuelva null
+          touch android/app/upload-keystore.jks
+          
+          # 2. key.properties apuntando al keystore falso
+          cat <<EOF > android/key.properties
+          storePassword=dummy
+          keyPassword=dummy
+          keyAlias=dummy
+          storeFile=upload-keystore.jks
+          EOF
+          
+          # 3. Otros archivos necesarios
+          touch android/local.properties
+          echo "{}" > android/app/google-services.json
+
+      # 6. ANÁLISIS DE SEGURIDAD (GATE)
+      # Ahora Gradle funcionará porque encontrará los archivos "Dummy" creados arriba
       - name: Snyk Security Gate (PR)
         if: github.event_name == 'pull_request' && success()
         run: snyk test --all-projects --severity-threshold=high
 
-      # Monitor solo para push (no bloquea, solo reporta)
       - name: Snyk Monitor (Push)
         if: github.event_name == 'push' && success()
         run: snyk monitor --all-projects --project-name="Flutter-App-Production"
 
       # =========================================================
-      # 🛑 ZONA DE BUILD (Solo llegamos aquí si Tests y Snyk pasaron)
+      # 🛑 ZONA DE BUILD
       # =========================================================
 
-      # 7. PREPARAR CLAVES (Solo si todo lo anterior fue exitoso)
+      # 7. PREPARAR CLAVES REALES (Sobrescriben las Dummy)
+      # Nota: Usamos ">" para sobrescribir los archivos falsos con los datos reales
       - name: Decode Keystore
         if: success()
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
@@ -101,7 +120,6 @@ jobs:
         run: echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
       # 8. COMPILAR APK
-      # Esto es lo que consume más CPU/Tiempo. Ahora está protegido.
       - name: Build APK (Native)
         if: success()
         run: flutter build apk --release
@@ -114,7 +132,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # -----------------------------------------------------------------
-  # REPORT (Opcional, ya que todo está en un job)
+  # REPORT
   # -----------------------------------------------------------------
   status_report:
     name: 📢 Status Report
