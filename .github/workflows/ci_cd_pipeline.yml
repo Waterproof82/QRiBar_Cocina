@@ -9,7 +9,7 @@ on:
 
 jobs:
   # -----------------------------------------------------------------
-  # JOB 1: UNIT TESTS & QUALITY
+  # JOB 1: UNIT TESTS & QUALITY & PREPARE BUILD
   # -----------------------------------------------------------------
   quality_and_tests:
     name: 🛡️ Unit Tests & Quality
@@ -31,23 +31,36 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Create .env file for tests
+      - name: Create .env file
         run: |
           cat <<EOF > .env
           SENTRY_DSN=${{ secrets.SENTRY_DSN }}
           EOF
 
+      # Generamos código AQUÍ una sola vez
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
 
       - name: Verify formatting
         run: dart format --set-exit-if-changed --output=none .
-
       - name: Analyze code
         run: flutter analyze --fatal-infos --fatal-warnings
-
       - name: Run Flutter tests
         run: flutter test --no-pub
+
+      # 🚀 NUEVO: Empaquetar el entorno ya preparado
+      # Incluimos lib (con los .g.dart), .dart_tool (configuración), android y .env
+      - name: Archive Workspace
+        if: success()
+        run: tar -czf workspace.tar.gz .env pubspec.* lib .dart_tool android
+
+      # 🚀 NUEVO: Subir el paquete para el siguiente Job
+      - name: Upload Workspace Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-ready
+          path: workspace.tar.gz
+          retention-days: 1
 
   # -----------------------------------------------------------------
   # JOB 2: SECURITY CHECK (SNYK)
@@ -58,24 +71,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
       - run: flutter pub get
-
-      # 1. INSTALACIÓN BINARIA SNYK
       - name: Install Snyk CLI
         run: |
           curl --compressed https://static.snyk.io/cli/latest/snyk-linux -o snyk
           chmod +x ./snyk
           sudo mv ./snyk /usr/local/bin/
-
-      # 2. AUTENTICACIÓN
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
-
-      # 3. FIX INFRAESTRUCTURA
       - name: Create Dummy Android Keys
         run: |
           mkdir -p android/app
@@ -88,18 +94,15 @@ jobs:
           EOF
           touch android/local.properties
           echo "{}" > android/app/google-services.json
-
-      # 4. EJECUCIÓN DEL ESCANEO
       - name: Snyk Security Gate (PR)
         if: github.event_name == 'pull_request'
         run: snyk test --all-projects --severity-threshold=high
-
       - name: Snyk Monitor (Push)
         if: github.event_name == 'push'
         run: snyk monitor --all-projects --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
-  # JOB 3: APK BUILD (Android Native)
+  # JOB 3: APK BUILD (Optimized)
   # -----------------------------------------------------------------
   build_apk:
     name: 🏗️ Build Android APK
@@ -108,8 +111,9 @@ jobs:
     if: ${{ success() }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      
+      # ⚠️ YA NO HACEMOS CHECKOUT DE GIT NI GENERAMOS CÓDIGO
+
+      # 1. SETUP DE ENTORNO (Solo binaries necesarios)
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -118,21 +122,19 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-      
-      - run: flutter pub get
 
-      # ✅ PASO 1 AÑADIDO: Crear el archivo .env (Requerido por Envied)
-      - name: Create .env file
-        run: |
-          cat <<EOF > .env
-          SENTRY_DSN=${{ secrets.SENTRY_DSN }}
-          EOF
+      # 2. 🚀 DESCARGAR EL WORKSPACE PREPARADO EN JOB 1
+      - name: Download Workspace Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: workspace-ready
 
-      # ✅ PASO 2 AÑADIDO: Generar archivos (Requerido por Freezed/JsonSerializable)
-      - name: Run code generators
-        run: flutter pub run build_runner build --delete-conflicting-outputs
-      
-      # INYECCIÓN DE SECRETOS (Keys Reales)
+      # 3. 🚀 DESCOMPRIMIR
+      - name: Extract Workspace
+        run: tar -xzf workspace.tar.gz
+
+      # 4. INYECCIÓN DE SECRETOS (Keys Reales)
+      # Nota: El .env ya viene dentro del tar.gz, no hace falta crearlo de nuevo
       - name: Decode Keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
 
@@ -146,7 +148,7 @@ jobs:
       - name: Create google-services.json
         run: echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # BUILD NATIVO
+      # 5. BUILD NATIVO (Directo al grano)
       - name: Build APK (Native)
         run: flutter build apk --release
       
