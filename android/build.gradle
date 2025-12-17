@@ -4,7 +4,7 @@ buildscript {
         google()
         mavenCentral()
     }
-
+    
     dependencies {
         classpath 'com.android.tools.build:gradle:8.7.0'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
@@ -17,6 +17,22 @@ allprojects {
         google()
         mavenCentral()
     }
+
+    // --- INICIO DEL PARCHE DE SEGURIDAD (CORREGIDO) ---
+    // Lo movemos aquí para que aplique a TODOS los módulos (app + plugins de flutter)
+    configurations.all {
+        resolutionStrategy {
+            // Fix para SNYK-JAVA-IONETTY-*
+            force 'io.netty:netty-codec-http2:4.1.125.Final'
+            force 'io.netty:netty-codec-http:4.1.125.Final'
+            force 'io.netty:netty-handler:4.1.125.Final'
+
+            // Fix para SNYK-JAVA-COMGOOGLEPROTOBUF-*
+            force 'com.google.protobuf:protobuf-java:3.25.5'
+            force 'com.google.protobuf:protobuf-java-util:3.25.5'
+        }
+    }
+    // --- FIN DEL PARCHE DE SEGURIDAD ---
 }
 
 rootProject.buildDir = "../build"
