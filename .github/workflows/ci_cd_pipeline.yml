@@ -1,4 +1,4 @@
-name: CI/CD Pipeline (Native Android)
+name: CI/CD Pipeline
 
 on:
   push:
@@ -17,44 +17,35 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-      
       - uses: actions/cache@v4
         with:
           path: ~/.pub-cache
           key: ${{ runner.os }}-pubcache-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: ${{ runner.os }}-pubcache-
+      - run: flutter pub get
       
-      - name: Install dependencies
-        run: flutter pub get
-
       - name: Create .env file
         run: |
           cat <<EOF > .env
           SENTRY_DSN=${{ secrets.SENTRY_DSN }}
           EOF
 
-      # Generamos código AQUÍ una sola vez
+      # Generamos código AQUÍ (Lo lento)
       - name: Run code generators
         run: flutter pub run build_runner build --delete-conflicting-outputs
 
-      - name: Verify formatting
-        run: dart format --set-exit-if-changed --output=none .
-      - name: Analyze code
-        run: flutter analyze --fatal-infos --fatal-warnings
-      - name: Run Flutter tests
-        run: flutter test --no-pub
+      - run: dart format --set-exit-if-changed --output=none .
+      - run: flutter analyze --fatal-infos --fatal-warnings
+      - run: flutter test --no-pub
 
-      # 🚀 NUEVO: Empaquetar el entorno ya preparado
-      # Incluimos lib (con los .g.dart), .dart_tool (configuración), android y .env
+      # Empaquetamos lib (que contiene los .g.dart y .freezed.dart generados)
       - name: Archive Workspace
         if: success()
         run: tar -czf workspace.tar.gz .env pubspec.* lib .dart_tool android
 
-      # 🚀 NUEVO: Subir el paquete para el siguiente Job
       - name: Upload Workspace Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -111,9 +102,6 @@ jobs:
     if: ${{ success() }}
     timeout-minutes: 20
     steps:
-      # ⚠️ YA NO HACEMOS CHECKOUT DE GIT NI GENERAMOS CÓDIGO
-
-      # 1. SETUP DE ENTORNO (Solo binaries necesarios)
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -123,18 +111,23 @@ jobs:
         with:
           channel: "stable"
 
-      # 2. 🚀 DESCARGAR EL WORKSPACE PREPARADO EN JOB 1
+      # 1. Descargamos lo que preparamos en Job 1
       - name: Download Workspace Artifact
         uses: actions/download-artifact@v4
         with:
           name: workspace-ready
 
-      # 3. 🚀 DESCOMPRIMIR
+      # 2. Descomprimimos (Trae el código generado y el .env)
       - name: Extract Workspace
         run: tar -xzf workspace.tar.gz
 
-      # 4. INYECCIÓN DE SECRETOS (Keys Reales)
-      # Nota: El .env ya viene dentro del tar.gz, no hace falta crearlo de nuevo
+      # 3. 🔥 RECUPERADO: Descargar dependencias externas
+      # Esto es necesario para que el compilador encuentre 'rxdart', 'flutter', etc.
+      # Es rápido porque el pubspec.lock ya viene en el zip.
+      - name: Restore dependencies
+        run: flutter pub get
+
+      # 4. INYECCIÓN DE SECRETOS
       - name: Decode Keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
 
@@ -148,7 +141,7 @@ jobs:
       - name: Create google-services.json
         run: echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # 5. BUILD NATIVO (Directo al grano)
+      # 5. BUILD (Ya no necesitamos correr build_runner, viene en el zip)
       - name: Build APK (Native)
         run: flutter build apk --release
       
