@@ -1,4 +1,4 @@
-name: CI/CD Pipeline (Tests, Docker & APK)
+name: CI/CD Pipeline (Native Android)
 
 on:
   push:
@@ -9,27 +9,25 @@ on:
 
 jobs:
   # -----------------------------------------------------------------
-  # JOB 1: QUALITY, TESTS & SECURITY (Native Flutter)
+  # JOB 1: UNIT TESTS & QUALITY
   # -----------------------------------------------------------------
   quality_and_tests:
-    name: 🛡️ Quality, Tests & Security
+    name: 🛡️ Unit Tests & Quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      
+      - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
+      
+      - uses: actions/cache@v4
         with:
           path: ~/.pub-cache
           key: ${{ runner.os }}-pubcache-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: ${{ runner.os }}-pubcache-
-
+      
       - name: Install dependencies
         run: flutter pub get
 
@@ -51,12 +49,25 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      # =================================================================
-      # 🛡️ SNYK SECURITY INTEGRATION (FULL MOCK FIX)
-      # =================================================================
+  # -----------------------------------------------------------------
+  # JOB 2: SECURITY CHECK (SNYK)
+  # (Se ejecuta en paralelo a los tests)
+  # -----------------------------------------------------------------
+  snyk_security:
+    name: 👁️ Snyk Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
       
-      # 1. INSTALACIÓN BINARIA
-      - name: Install Snyk CLI (Binary)
+      # Snyk necesita resolver dependencias de Flutter
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+      - run: flutter pub get
+
+      # 1. INSTALACIÓN BINARIA SNYK
+      - name: Install Snyk CLI
         run: |
           curl --compressed https://static.snyk.io/cli/latest/snyk-linux -o snyk
           chmod +x ./snyk
@@ -66,103 +77,57 @@ jobs:
       - name: Authenticate Snyk
         run: snyk auth ${{ secrets.SNYK_TOKEN }}
 
-      # 3. FIX DE INFRAESTRUCTURA (MOCKING DE DATOS)
-      # Ya no hacemos solo 'touch'. Rellenamos los archivos con datos falsos
-      # para que Gradle pueda leer variables como 'storeFile' sin devolver null.
+      # 3. FIX INFRAESTRUCTURA (Mocking de Archivos Android)
       - name: Create Dummy Android Keys
         run: |
           mkdir -p android/app
-          
-          # 1. Creamos un keystore vacío físico para que Gradle lo encuentre
           touch android/app/upload-keystore.jks
-          
-          # 2. Rellenamos key.properties con referencias a ese archivo falso
           cat <<EOF > android/key.properties
           storePassword=dummy_password
           keyPassword=dummy_password
           keyAlias=dummy_alias
           storeFile=upload-keystore.jks
           EOF
-          
-          # 3. Archivos opcionales que a veces causan ruido
           touch android/local.properties
           echo "{}" > android/app/google-services.json
 
-      # 4. GATEKEEPER (PR)
-      - name: Snyk Security Gate (Test)
+      # 4. EJECUCIÓN DEL ESCANEO
+      - name: Snyk Security Gate (PR)
         if: github.event_name == 'pull_request'
-        run: |
-          snyk test --all-projects --severity-threshold=high
+        run: snyk test --all-projects --severity-threshold=high
 
-      # 5. MONITOR (Main)
-      - name: Snyk Production Monitor
+      - name: Snyk Monitor (Push)
         if: github.event_name == 'push'
-        run: |
-          snyk monitor --all-projects --project-name="Flutter-App-Production"
+        run: snyk monitor --all-projects --project-name="Flutter-App-Production"
 
   # -----------------------------------------------------------------
-  # JOB 2: BUILD AND PUBLISH DOCKER
-  # (Runs in parallel with tests)
-  # -----------------------------------------------------------------
-  build_publish_docker:
-    name: 🐳 Build & Push Docker
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Get Lowercase Name
-        id: get_name
-        run: |
-          REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
-          echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
-          build-args: |
-            SENTRY_DSN_ARG=${{ secrets.SENTRY_DSN }}
-
-  # -----------------------------------------------------------------
-  # JOB 3: APK BUILD (Android)
-  # (Waits for Tests and Docker to finish successfully)
+  # JOB 3: APK BUILD (Android Native)
   # -----------------------------------------------------------------
   build_apk:
     name: 🏗️ Build Android APK
     runs-on: ubuntu-latest
-    needs: [quality_and_tests, build_publish_docker]
+    # 🔥 PROTECCIÓN: Espera a que TESTS y SEGURIDAD pasen.
+    needs: [quality_and_tests, snyk_security]
     if: ${{ success() }}
     timeout-minutes: 20
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Get Lowercase Name
-        id: get_name
-        run: |
-          REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
-          echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
-
-      # --- SIGNING KEYS AND FIREBASE INJECTION ---
+      
+      # 1. SETUP NATIVO (Java + Flutter)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+      
+      - run: flutter pub get
+      
+      # 2. INYECCIÓN DE SECRETOS (Keys Reales)
       - name: Decode Keystore
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
 
       - name: Create key.properties
         run: |
@@ -172,60 +137,77 @@ jobs:
           echo "storeFile=upload-keystore.jks" >> android/key.properties
 
       - name: Create google-services.json
-        run: |
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
+        run: echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
 
-      # --- CONTAINER EXECUTION ---
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build APK using Docker image
-        run: |
-          IMAGE_TAG="${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest"
-          echo "Pulling image: $IMAGE_TAG"
-          docker pull $IMAGE_TAG
-          
-          mkdir -p build
-          
-          docker run --rm \
-            -v "$PWD/build:/app/build" \
-            -v "$PWD/android/key.properties:/app/android/key.properties" \
-            -v "$PWD/android/app/upload-keystore.jks:/app/android/app/upload-keystore.jks" \
-            -v "$PWD/android/app/google-services.json:/app/android/app/google-services.json" \
-            $IMAGE_TAG
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      # 3. BUILD NATIVO
+      - name: Build APK (Native)
+        run: flutter build apk --release
+      
+      - uses: actions/upload-artifact@v4
         with:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # -----------------------------------------------------------------
-  # JOB 4: FINAL REPORT AND URL
+  # JOB 4: FINAL REPORT
   # -----------------------------------------------------------------
   status_report:
     name: 📢 Status Report
     runs-on: ubuntu-latest
-    needs: [quality_and_tests, build_publish_docker, build_apk]
+    needs: [quality_and_tests, snyk_security, build_apk]
     if: always()
     steps:
-      - name: Check Workflow Status
-        run: |
+      - run: |
           echo "📊 WORKFLOW SUMMARY"
           echo "--------------------------------"
-          echo "🛡️ Tests & Sec:  ${{ needs.quality_and_tests.result }}"
-          echo "🐳 Docker:       ${{ needs.build_publish_docker.result }}"
-          echo "🏗️ APK Build:    ${{ needs.build_apk.result }}"
+          echo "🛡️ Unit Tests: ${{ needs.quality_and_tests.result }}"
+          echo "👁️ Security:   ${{ needs.snyk_security.result }}"
+          echo "🏗️ APK:        ${{ needs.build_apk.result }}"
           echo "--------------------------------"
           
           if [ "${{ needs.quality_and_tests.result }}" == "failure" ] || \
-             [ "${{ needs.build_publish_docker.result }}" == "failure" ] || \
+             [ "${{ needs.snyk_security.result }}" == "failure" ] || \
              [ "${{ needs.build_apk.result }}" == "failure" ]; then
             echo "❌ The process has failed."
             exit 1
           else
             echo "✅ Everything went well."
           fi
+
+ # JOB 2: BUILD AND PUBLISH DOCKER
+  # (Runs in parallel with tests)
+  # -----------------------------------------------------------------
+  # build_publish_docker:
+  #     name: 🐳 Build & Push Docker
+  #     runs-on: ubuntu-latest
+  #     steps:
+  #       - name: Checkout code
+  #         uses: actions/checkout@v4
+  #
+  #       - name: Get Lowercase Name
+  #         id: get_name
+  #         run: |
+  #           REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
+  #           echo "repo_lc=$REPO_NAME" >> $GITHUB_OUTPUT
+  #
+  #       - name: Set up QEMU
+  #         uses: docker/setup-qemu-action@v3
+  #
+  #       - name: Set up Docker Buildx
+  #         uses: docker/setup-buildx-action@v3
+  #
+  #       - name: Login to Docker Hub
+  #         uses: docker/login-action@v3
+  #         with:
+  #           username: ${{ secrets.DOCKERHUB_USERNAME }}
+  #           password: ${{ secrets.DOCKERHUB_TOKEN }}
+  #
+  #       - name: Build and push Docker image
+  #         uses: docker/build-push-action@v5
+  #         with:
+  #           context: .
+  #           file: ./Dockerfile
+  #           push: true
+  #           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ steps.get_name.outputs.repo_lc }}:latest
+  #           build-args: |
+  #             SENTRY_DSN_ARG=${{ secrets.SENTRY_DSN }}
