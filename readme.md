@@ -404,3 +404,26 @@ On successful builds, the signed release APK is uploaded as a GitHub artifact (`
   - `check-format`: Verifies code formatting
   - `secrets-check`: Prevents accidental commit of secrets
 - **DevTools**: Configuration in [devtools_options.yaml](devtools_options.yaml)
+
+## Snyk Security Scan (CI/CD)
+
+El pipeline de este proyecto incluye un job automático de análisis de vulnerabilidades con [Snyk](https://snyk.io/):
+
+- El análisis se ejecuta en cada Pull Request y Push a main/develop.
+- Se escanean todas las dependencias declaradas en `pubspec.yaml` y `pubspec.lock`.
+- Si se detectan vulnerabilidades críticas/altas, el merge queda bloqueado.
+- El estado del análisis aparece en la sección de checks de GitHub.
+
+### Configuración de Secrets
+
+Debes definir el secret `SNYK_TOKEN` en la configuración del repositorio para habilitar el escaneo.
+
+### Ejecución manual
+
+Puedes ejecutar el análisis localmente:
+
+```sh
+snyk test --all-projects --severity-threshold=high
+```
+
+Más información en [docs oficiales de Snyk para Dart/Flutter](https://docs.snyk.io/).

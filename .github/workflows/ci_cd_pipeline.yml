@@ -124,6 +124,11 @@ jobs:
           channel: "stable"
       
       - run: flutter pub get
+
+      # ✅ FIX: Generar archivos necesarios (freezed, json_serializable, etc.)
+      # Esto crea el archivo 'result.freezed.dart' que faltaba
+      - name: Run code generators
+        run: flutter pub run build_runner build --delete-conflicting-outputs
       
       # 2. INYECCIÓN DE SECRETOS (Keys Reales)
       - name: Decode Keystore
